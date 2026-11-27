@@ -1812,9 +1812,11 @@ export function QuoteBuilderPage() {
       // Legacy fields are populated with aggregates so older list views keep
       // rendering until they're rewritten to consume `stones` directly.
       const firstStone = mainStones[0] ?? sideStones[0] ?? meleeStones[0] ?? null
-      // Approval rule: every new quote lands in PENDING and must be approved
-      // manually with the Approve button before the client sees it — no
-      // auto-approval, regardless of discount size.
+      // Always PENDING on the way out; the backend decides what it lands as.
+      // An ADMIN's own quote is approved outright on create (approving your
+      // own quote is a round trip to nowhere), anyone else's stays PENDING and
+      // emails the approvers. The response carries the real status, so read it
+      // from the returned quote rather than assuming this one.
       const autoStatus = 'PENDING'
       // Revision tracking: if we got here via "Duplicate" AND the user kept
       // the same client, attach the new quote to the ROOT of the chain so

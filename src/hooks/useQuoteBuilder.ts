@@ -1017,8 +1017,11 @@ export function useQuoteBuilder() {
     setSaveError(null)
     try {
       const firstStone = mainStones[0] ?? sideStones[0] ?? meleeStones[0] ?? null
-      // Every new quote starts PENDING and must be approved manually with the
-      // Approve button — no auto-approval, regardless of discount size.
+      // Always PENDING on the way out; the backend decides what it lands as.
+      // An ADMIN's own quote is approved outright on create (approving your
+      // own quote is a round trip to nowhere), anyone else's stays PENDING and
+      // emails the approvers. The response carries the real status, so read it
+      // from the returned quote rather than assuming this one.
       const autoStatus = 'PENDING'
       const sameClientAsSource =
         duplicatedFrom != null &&

@@ -80,11 +80,12 @@ export function Configuration() {
   const [routingSaved, setRoutingSaved] = useState(false)
   const [routingSaving, setRoutingSaving] = useState(false)
 
-  // Quote approvers — which users get the approval link on WhatsApp
+  // Quote approvers — which users get the approval link, by WhatsApp and email
   const [users, setUsers] = useState<Usuario[]>([])
   const [approverIds, setApproverIds] = useState<string[]>(
     (settings.approvalUserIds ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   )
+  const [approvalEmails, setApprovalEmails] = useState(settings.approvalEmails ?? '')
   const [approversSaved, setApproversSaved] = useState(false)
   const [approversSaving, setApproversSaving] = useState(false)
 
@@ -111,6 +112,7 @@ export function Configuration() {
     setTestMode(settings.testMode ?? false)
     setTestPhone(settings.testRedirectPhone ?? '')
     setApproverIds((settings.approvalUserIds ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+    setApprovalEmails(settings.approvalEmails ?? '')
     setFlags(parseFeatureFlags(settings.featureFlags))
     // Hydrate theme colors from the backend (source of truth shared with mobile).
     if (settings.themePrimary || settings.themeSecondary || settings.themeTertiary) {
@@ -195,7 +197,10 @@ export function Configuration() {
   const handleSaveApprovers = async () => {
     setApproversSaving(true)
     try {
-      await saveBrand({ approvalUserIds: approverIds.length ? approverIds.join(',') : null })
+      await saveBrand({
+        approvalUserIds: approverIds.length ? approverIds.join(',') : null,
+        approvalEmails: approvalEmails.trim() ? approvalEmails.trim() : null,
+      })
       setApproversSaved(true)
       setTimeout(() => setApproversSaved(false), 2500)
     } catch (err) {
@@ -555,7 +560,8 @@ export function Configuration() {
         <CardHeader className="border-b border-slate-100">
           <CardTitle className="text-base font-semibold text-slate-900">Quote approvers</CardTitle>
           <p className="text-sm text-slate-500">
-            Users who receive a pending quote's approval link on WhatsApp. Pick one or more.
+            Who gets told when a quote is waiting for sign-off. Each approver is emailed, and
+            also texted if they have a phone on file.
           </p>
         </CardHeader>
         <CardContent className="space-y-5 px-6 py-6">
@@ -580,12 +586,34 @@ export function Configuration() {
                       {u.email}{noPhone ? ' · no WhatsApp phone' : ` · ${u.phone}`}
                     </span>
                   </span>
-                  {noPhone && <span className="shrink-0 text-[10px] font-semibold text-rose-500">no phone</span>}
+                  {noPhone && (
+                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600 ring-1 ring-inset ring-amber-200">
+                      email only
+                    </span>
+                  )}
                 </label>
               )
             })}
             <p className="text-xs text-slate-400">
-              A selected user only gets the link if they have a WhatsApp phone in their Profile.
+              A user without a phone still gets the email — only the WhatsApp is skipped.
+            </p>
+          </div>
+
+          {/* Addresses for approvers who have no login at all. */}
+          <div className="space-y-2 border-t border-slate-100 pt-5">
+            <label className="block text-sm font-semibold text-slate-900" htmlFor="approval-emails">
+              Also email these addresses
+            </label>
+            <textarea
+              id="approval-emails"
+              rows={2}
+              value={approvalEmails}
+              onChange={(e) => setApprovalEmails(e.target.value)}
+              placeholder="owner@example.com, accountant@example.com"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)]/45"
+            />
+            <p className="text-xs text-slate-400">
+              For people who approve quotes but have no account here. Separate with commas.
             </p>
           </div>
 

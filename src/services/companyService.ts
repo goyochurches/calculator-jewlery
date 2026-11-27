@@ -29,6 +29,9 @@ export interface CompanySettings {
   testRedirectPhone?: string | null
   /** Comma-separated app_user ids who receive a quote's approval link. */
   approvalUserIds?: string | null
+  /** Extra email addresses for the pending-approval notice, for people who
+   *  approve quotes but have no login (an owner, an accountant). */
+  approvalEmails?: string | null
   // ── Firebase Cloud Messaging (push) ──
   /** Full Firebase service-account JSON. Blank = push disabled. */
   firebaseCredentialsJson?: string | null
