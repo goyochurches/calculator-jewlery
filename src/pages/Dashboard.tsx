@@ -1,6 +1,8 @@
 import { DashboardAnalytics } from '@/components/DashboardAnalytics'
+import { DashboardHero } from '@/components/DashboardHero'
 import { MarketDashboardWidget } from '@/components/MarketDashboardWidget'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { AXIS, SERIES_RAMP, SERIES_RAMP_ALT, STATUS, tooltipLabelStyle, tooltipStyle } from '@/lib/chartTheme'
 import { JEWELRY_TYPE_OPTIONS } from '@/hooks/useQuoteBuilder'
 import { useInternalPreview } from '@/lib/internalPreview'
 import { formatDate } from '@/lib/formatDate'
@@ -26,10 +28,12 @@ interface DailyWidgetProps {
   icon: React.ReactNode
   iconBg: string
   fetcher: () => Promise<{ today: number; yesterday: number; perDay: Record<string, number> }>
-  fill?: string
+  /** Single-hue ramp for the bars: every day in `base`, today in `accent`.
+   *  One series, one hue — see src/lib/chartTheme.ts. */
+  ramp?: { base: string; accent: string }
 }
 
-function DailyWidget({ label, tooltipLabel, icon, iconBg, fetcher, fill = 'var(--theme-secondary)' }: DailyWidgetProps) {
+function DailyWidget({ label, tooltipLabel, icon, iconBg, fetcher, ramp = SERIES_RAMP }: DailyWidgetProps) {
   const [todayCount, setTodayCount] = useState(0)
   const [yesterdayCount, setYesterdayCount] = useState(0)
   const [chartData, setChartData] = useState<ChartDay[]>([])
@@ -75,7 +79,7 @@ function DailyWidget({ label, tooltipLabel, icon, iconBg, fetcher, fill = 'var(-
   const allZero = chartData.length > 0 && chartData.every(c => c.value === 0)
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div>
@@ -110,19 +114,19 @@ function DailyWidget({ label, tooltipLabel, icon, iconBg, fetcher, fill = 'var(-
                   dataKey="day"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 10, fill: '#94a3b8' }}
+                  tick={{ fontSize: 10, fill: AXIS.tick }}
                 />
                 <Tooltip
                   cursor={false}
-                  contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
+                  contentStyle={tooltipStyle}
+                  labelStyle={tooltipLabelStyle}
                   formatter={((v: number) => [v, tooltipLabel]) as never}
                 />
-                <Bar
-                  dataKey="value"
-                  radius={[6, 6, 0, 0]}
-                  fill={fill}
-                  label={false}
-                />
+                <Bar dataKey="value" radius={[4, 4, 0, 0]} label={false}>
+                  {chartData.map((d, i) => (
+                    <Cell key={i} fill={d.isToday ? ramp.accent : ramp.base} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -171,17 +175,19 @@ function ClientsWidget() {
       tooltipLabel="New clients"
       icon={<Users className="h-5 w-5" />}
       iconBg="bg-sky-50 text-sky-600"
-      fill="#0ea5e9"
+      ramp={SERIES_RAMP_ALT}
       fetcher={fetchClientsDaily}
     />
   )
 }
 
+// The same four colours the funnel in DashboardAnalytics uses — a reader
+// learns "amber = pending" once, not once per widget.
 const STATUS_COLORS = {
-  approved: '#10b981',
-  pending: '#f59e0b',
-  rejected: '#f43f5e',
-  draft: '#94a3b8',
+  approved: STATUS.approved,
+  pending: STATUS.pending,
+  rejected: STATUS.rejected,
+  draft: STATUS.draft,
 } as const
 
 type StatusKey = keyof typeof STATUS_COLORS
@@ -217,7 +223,7 @@ function RevenueWidget() {
   )
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div>
@@ -245,16 +251,17 @@ function RevenueWidget() {
                 dataKey="month"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: '#94a3b8' }}
+                tick={{ fontSize: 10, fill: AXIS.tick }}
               />
               <Tooltip
                 cursor={false}
-                contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
+                contentStyle={tooltipStyle}
+                labelStyle={tooltipLabelStyle}
                 formatter={((v: number) => [`$${v.toLocaleString('en-US', { minimumFractionDigits: 2 })}`, 'Revenue']) as never}
               />
-              <Bar dataKey="revenue" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="revenue" radius={[4, 4, 0, 0]}>
                 {monthly.map((m, idx) => (
-                  <Cell key={idx} fill={m.isCurrent ? '#10b981' : '#a7f3d0'} />
+                  <Cell key={idx} fill={m.isCurrent ? SERIES_RAMP.accent : SERIES_RAMP.base} />
                 ))}
               </Bar>
             </BarChart>
@@ -292,7 +299,7 @@ function ClientsMonthlyWidget() {
   )
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div>
@@ -320,16 +327,17 @@ function ClientsMonthlyWidget() {
                 dataKey="month"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: '#94a3b8' }}
+                tick={{ fontSize: 10, fill: AXIS.tick }}
               />
               <Tooltip
                 cursor={false}
-                contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
+                contentStyle={tooltipStyle}
+                labelStyle={tooltipLabelStyle}
                 formatter={((v: number) => [v, 'New clients']) as never}
               />
-              <Bar dataKey="clients" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="clients" radius={[4, 4, 0, 0]}>
                 {monthly.map((m, idx) => (
-                  <Cell key={idx} fill={m.isCurrent ? '#0ea5e9' : '#bae6fd'} />
+                  <Cell key={idx} fill={m.isCurrent ? SERIES_RAMP_ALT.accent : SERIES_RAMP_ALT.base} />
                 ))}
               </Bar>
             </BarChart>
@@ -366,7 +374,7 @@ function QuoteStatusWidget() {
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0)
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardHeader className="border-b border-slate-100">
         <CardTitle className="text-base font-semibold text-slate-900">Quote status breakdown</CardTitle>
         <p className="text-sm text-slate-500">Approved vs pending vs rejected vs draft — all-time.</p>
@@ -395,7 +403,8 @@ function QuoteStatusWidget() {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
+                    contentStyle={tooltipStyle}
+                  labelStyle={tooltipLabelStyle}
                     formatter={((v: number, name: string) => [`${v} (${pct(v)}%)`, name]) as never}
                   />
                 </PieChart>
@@ -466,7 +475,7 @@ function TeamQuotesWidget() {
   const maxTotal = Math.max(...sorted.map(s => s.approved + s.pending + s.rejected + s.draft), 1)
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardHeader className="border-b border-slate-100">
         <div className="flex items-start justify-between">
           <div>
@@ -565,7 +574,7 @@ function UpcomingDatesWidget() {
   }, [])
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardHeader className="border-b border-slate-100">
         <div className="flex items-center gap-2">
           <CalendarHeart className="h-4 w-4 text-rose-500" />
@@ -575,7 +584,11 @@ function UpcomingDatesWidget() {
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="px-6 py-10 text-center text-sm text-slate-400">Loading…</div>
+          <div className="space-y-2 px-6 py-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="sj-skeleton h-11 rounded-xl" />
+            ))}
+          </div>
         ) : dates.length === 0 ? (
           <div className="px-6 py-10 text-center text-sm text-slate-400">
             No birthdays or anniversaries on file for the next 30 days.
@@ -621,7 +634,7 @@ function ColdClientsWidget() {
   }, [])
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardHeader className="border-b border-slate-100">
         <div className="flex items-center gap-2">
           <Snowflake className="h-4 w-4 text-sky-500" />
@@ -631,7 +644,11 @@ function ColdClientsWidget() {
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="px-6 py-10 text-center text-sm text-slate-400">Loading…</div>
+          <div className="space-y-2 px-6 py-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="sj-skeleton h-11 rounded-xl" />
+            ))}
+          </div>
         ) : clients.length === 0 ? (
           <div className="px-6 py-10 text-center text-sm text-slate-400">
             Every client with a quote history has ordered in the last 90 days.
@@ -677,7 +694,7 @@ function StaleQuotesWidget() {
   }, [])
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardHeader className="border-b border-slate-100">
         <div className="flex items-center gap-2">
           <Timer className="h-4 w-4 text-amber-500" />
@@ -687,7 +704,11 @@ function StaleQuotesWidget() {
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="px-6 py-10 text-center text-sm text-slate-400">Loading…</div>
+          <div className="space-y-2 px-6 py-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="sj-skeleton h-11 rounded-xl" />
+            ))}
+          </div>
         ) : quotes.length === 0 ? (
           <div className="px-6 py-10 text-center text-sm text-slate-400">
             No pending quote has been sitting 14+ days.
@@ -723,7 +744,7 @@ function StaleQuotesWidget() {
   )
 }
 
-const MARGIN_BAR_COLOR = '#8b5cf6'
+const MARGIN_BAR_COLOR = SERIES_RAMP.mid
 
 function MarginByCategoryWidget() {
   const [categories, setCategories] = useState<CategoryMargin[]>([])
@@ -746,7 +767,7 @@ function MarginByCategoryWidget() {
   const chartHeight = Math.max(160, data.length * 44)
 
   return (
-    <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+    <Card>
       <CardHeader className="border-b border-slate-100">
         <div className="flex items-center gap-2">
           <PieChartIcon className="h-4 w-4 text-violet-500" />
@@ -756,7 +777,11 @@ function MarginByCategoryWidget() {
       </CardHeader>
       <CardContent className="p-6">
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-400">Loading…</p>
+          <div className="space-y-2.5 py-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="sj-skeleton h-7 rounded-lg" />
+            ))}
+          </div>
         ) : data.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-10 text-center text-sm text-slate-400">
             No stock pieces yet.
@@ -768,12 +793,13 @@ function MarginByCategoryWidget() {
                 <XAxis type="number" hide domain={[0, (max: number) => Math.max(100, max)]} />
                 <YAxis type="category" dataKey="name" width={110} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#475569' }} />
                 <Tooltip
-                  cursor={{ fill: 'rgba(15,23,42,0.04)' }}
-                  contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
+                  cursor={{ fill: AXIS.cursor }}
+                  contentStyle={tooltipStyle}
+                  labelStyle={tooltipLabelStyle}
                   formatter={((v: number, _name: string, item: { payload: { count: number } }) =>
                     [`${v}% margin · ${item.payload.count} piece${item.payload.count === 1 ? '' : 's'}`, '']) as never}
                 />
-                <Bar dataKey="margin" radius={[0, 6, 6, 0]} fill={MARGIN_BAR_COLOR} barSize={22} />
+                <Bar dataKey="margin" radius={[0, 4, 4, 0]} fill={MARGIN_BAR_COLOR} barSize={18} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -786,36 +812,51 @@ function MarginByCategoryWidget() {
 export function Dashboard() {
   const internalPreview = useInternalPreview()
   return (
-    <div className="space-y-6">
+    <div className="space-y-7 pb-4">
+      {/* Who's looking, what day it is, and the three figures that decide
+          whether today is a good day. The page's only dark surface, so it
+          reads first. */}
+      <DashboardHero />
+
       {/* Business analytics — money, funnel, calls, clients, reviews. */}
       <DashboardAnalytics />
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <QuotesWidget />
-        <ClientsWidget />
+      <section className="space-y-4">
+        <p className="sj-eyebrow">Today</p>
+        <div className="sj-stagger grid gap-4 xl:grid-cols-2">
+          <QuotesWidget />
+          <ClientsWidget />
+        </div>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <RevenueWidget />
-        <ClientsMonthlyWidget />
+      <section className="space-y-4">
+        <p className="sj-eyebrow">This year</p>
+        <div className="sj-stagger grid gap-4 xl:grid-cols-2">
+          <RevenueWidget />
+          <ClientsMonthlyWidget />
+        </div>
       </section>
 
       {internalPreview && (
-        <>
-          <section className="grid gap-4 xl:grid-cols-2">
+        <section className="space-y-4">
+          <p className="sj-eyebrow">Worth a call</p>
+          <div className="sj-stagger grid gap-4 xl:grid-cols-3">
             <UpcomingDatesWidget />
             <ColdClientsWidget />
             <StaleQuotesWidget />
-          </section>
+          </div>
           <MarginByCategoryWidget />
-        </>
+        </section>
       )}
 
-      <QuoteStatusWidget />
-
-      <MarketDashboardWidget />
-
-      <TeamQuotesWidget />
+      <section className="space-y-4">
+        <p className="sj-eyebrow">The book</p>
+        <div className="sj-stagger space-y-4">
+          <QuoteStatusWidget />
+          <MarketDashboardWidget />
+          <TeamQuotesWidget />
+        </div>
+      </section>
     </div>
   )
 }

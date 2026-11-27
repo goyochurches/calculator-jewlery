@@ -80,10 +80,6 @@ const pageCopy: Record<string, { title: string; subtitle: string }> = {
     title: 'My profile',
     subtitle: 'Update your name, photo and account settings.',
   },
-  '/cad-design': {
-    title: 'CAD Design',
-    subtitle: 'Parametric ring band generator with a live 3D preview and STL export.',
-  },
 }
 
 const dynamicPageCopy: Array<{ pattern: RegExp; title: string; subtitle: string }> = [
@@ -157,26 +153,29 @@ export function MainLayout() {
         />
 
         <div className="flex min-h-screen flex-1 flex-col min-w-0">
-          <header className="sticky top-0 z-20 border-b border-white/70 bg-white/75 backdrop-blur-xl">
+          {/* The bar floats over the page's gradient rather than sitting on
+              a white strip: heavy blur, a translucent wash, and a hairline
+              that fades out at both ends instead of a ruled border. */}
+          <header className="sticky top-0 z-20 bg-white/60 backdrop-blur-xl backdrop-saturate-150">
             <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <button
                   onClick={() => setMobileNavOpen(true)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:text-slate-900 lg:hidden"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/70 bg-white/80 text-slate-600 shadow-soft transition hover:text-slate-900 lg:hidden"
                   aria-label="Open navigation menu"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
 
                 <div className="min-w-0">
-                  <p className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-amber-600 sm:flex">
-                    <Sparkles className="h-3.5 w-3.5" />
+                  <p className="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-600 sm:flex">
+                    <Sparkles className="h-3 w-3" />
                     Admin workspace
                   </p>
-                  <h1 className="truncate text-lg font-semibold tracking-tight text-slate-950 sm:mt-1 sm:text-2xl">
+                  <h1 className="truncate text-lg font-semibold tracking-tight text-slate-950 sm:mt-0.5 sm:text-[26px]">
                     {current.title}
                   </h1>
-                  <p className="mt-0.5 hidden text-sm text-slate-500 sm:mt-1 sm:block">
+                  <p className="mt-0.5 hidden text-sm leading-5 text-slate-500 sm:block">
                     {current.subtitle}
                   </p>
                 </div>
@@ -186,11 +185,12 @@ export function MainLayout() {
                 <div className="relative">
                   <button
                     onClick={() => setPanelOpen(o => !o)}
-                    className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:-translate-y-0.5 hover:text-slate-900 sm:h-11 sm:w-11"
+                    aria-label={unreadCount > 0 ? `Notifications — ${unreadCount} unread` : 'Notifications'}
+                    className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-white/80 text-slate-500 shadow-soft transition hover:-translate-y-0.5 hover:text-slate-900 hover:shadow-card sm:h-11 sm:w-11"
                   >
-                    <Bell className="h-4 w-4" />
+                    <Bell className="h-[18px] w-[18px]" />
                     {unreadCount > 0 && (
-                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
+                      <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
@@ -207,6 +207,7 @@ export function MainLayout() {
                 </div>
               </div>
             </div>
+            <div className="h-px bg-gradient-to-r from-transparent via-slate-900/10 to-transparent" />
           </header>
 
           <main className="flex-1">
