@@ -200,6 +200,9 @@ export interface SavedQuote {
   createdByBio?: string | null
   createdByPhoto?: string | null
   createdAt: string
+  /** Which screen built it: the classic builder or the step-by-step wizard.
+   *  Null on quotes created before this was tracked. */
+  createdVia?: 'BUILDER' | 'WIZARD' | null
   status: QuoteStatus
   /** Who approved it, and how. All null until the quote is approved.
    *  `approvedByName` is null on the paths with no signed-in approver (the

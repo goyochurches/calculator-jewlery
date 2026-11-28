@@ -631,6 +631,11 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
               )}
               <p className="text-sm font-semibold text-slate-900">{quote.createdBy}</p>
             </div>
+            {quote.createdVia && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                {quote.createdVia === 'WIZARD' ? 'Built in the wizard' : 'Built in the builder'}
+              </p>
+            )}
           </div>
           <div className="flex-1 rounded-2xl bg-slate-50 px-4 py-3">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Status</p>

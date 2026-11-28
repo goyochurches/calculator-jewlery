@@ -80,6 +80,9 @@ interface ApiQuote {
   clientName: string
   createdBy: { id: number; name: string; email: string; avatar: string; bio?: string | null; photo?: string | null }
   createdAt: string
+  /** Which screen built it. Set once, on create; the PUT never carries it and
+   *  the backend refuses to overwrite it. Null on anything older than V104. */
+  createdVia?: 'BUILDER' | 'WIZARD' | null
   status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULLY_PAID'
   approvedBy?: { id: number; name: string; email: string; avatar: string } | null
   approvedAt?: string | null
@@ -168,6 +171,7 @@ function mapQuote(q: ApiQuote): SavedQuote {
     createdByBio: q.createdBy?.bio ?? null,
     createdByPhoto: q.createdBy?.photo ?? null,
     createdAt: q.createdAt,
+    createdVia: q.createdVia ?? null,
     status: q.status.toLowerCase() as SavedQuote['status'],
     approvedByName: q.approvedBy?.name ?? null,
     approvedByAvatar: q.approvedBy?.avatar ?? null,

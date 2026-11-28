@@ -1069,6 +1069,9 @@ export function useQuoteBuilder() {
         clientName: client ? `${client.name}${client.surname ? ' ' + client.surname : ''}` : '',
         client: client ?? undefined,
         status: autoStatus,
+        // This hook backs the step-by-step wizard, /quotes-wizard — the only
+        // screen that drives it as a builder.
+        createdVia: 'WIZARD',
         metal: selectedMetal,
         metalRows: rnMode
           ? [{ metalKey: selectedMetal, weightGrams: rn?.avgGrams ?? 0, position: 0 }]

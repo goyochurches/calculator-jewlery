@@ -1097,6 +1097,11 @@ export default function QuoteDetailPage() {
                 )}
                 <p className="text-sm font-semibold text-slate-900">{quote.createdBy}</p>
               </div>
+              {quote.createdVia && (
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {quote.createdVia === 'WIZARD' ? 'Built in the wizard' : 'Built in the builder'}
+                </p>
+              )}
             </Card>
             <Card className="p-4">
               <SectionLabel>Status</SectionLabel>

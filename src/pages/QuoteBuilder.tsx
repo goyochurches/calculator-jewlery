@@ -1871,6 +1871,8 @@ export function QuoteBuilderPage() {
         clientName: client ? `${client.name}${client.surname ? ' ' + client.surname : ''}` : '',
         client: client ?? undefined,
         status: autoStatus,
+        // This is the classic single-page builder, /quotes.
+        createdVia: 'BUILDER',
         metal: selectedMetal,
         metalRows: rnMode
           ? [{ metalKey: selectedMetal, weightGrams: rn?.avgGrams ?? 0, position: 0 }]
