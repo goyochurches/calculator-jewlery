@@ -181,8 +181,8 @@ function ClientsWidget() {
   )
 }
 
-// The same four colours the funnel in DashboardAnalytics uses — a reader
-// learns "amber = pending" once, not once per widget.
+// Drawn from the shared STATUS palette, so a reader learns "amber = pending"
+// once and it holds across every widget on the page.
 const STATUS_COLORS = {
   approved: STATUS.approved,
   pending: STATUS.pending,

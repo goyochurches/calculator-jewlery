@@ -1,7 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useDashboardAnalytics } from '@/hooks/useDashboardAnalytics'
-import { STATUS } from '@/lib/chartTheme'
 import { reviewsService, type GoogleReviews } from '@/services/reviewsService'
 import {
   AlertTriangle, BanknoteIcon, Clock, MessageCircle, Phone, PhoneMissed,
@@ -20,8 +19,8 @@ function duration(totalSeconds: number): string {
   return m > 0 ? `${m}m ${s}s` : `${s}s`
 }
 
-/** Analyst-grade KPIs: money collected vs outstanding/overdue, the quote
- *  funnel, call activity, client channel split and Google rating. */
+/** Analyst-grade KPIs: money collected vs outstanding/overdue, call activity,
+ *  client channel split and Google rating. */
 export function DashboardAnalytics() {
   const { isEnabled } = useFeatures()
   // Shared with the greeting band above — one request for both (see the hook).
@@ -51,24 +50,11 @@ export function DashboardAnalytics() {
             <div key={i} className="sj-skeleton h-[106px] rounded-card" />
           ))}
         </div>
-        <div className="grid gap-3 lg:grid-cols-2">
-          <div className="sj-skeleton h-[196px] rounded-card" />
-          <div className="sj-skeleton h-[196px] rounded-card" />
-        </div>
+        <div className="sj-skeleton h-[196px] rounded-card" />
       </section>
     )
   }
 
-  // Quote states use the shared STATUS palette here and in every other chart
-  // on the page, so the colours mean one thing throughout.
-  const funnel: { label: string; value: number; color: string }[] = [
-    { label: 'Draft', value: a.quotesDraft, color: STATUS.draft },
-    { label: 'Pending', value: a.quotesPending, color: STATUS.pending },
-    { label: 'Approved', value: a.quotesApproved, color: STATUS.approved },
-    { label: 'Fully paid', value: a.quotesFullyPaid, color: STATUS.fullyPaid },
-    { label: 'Rejected', value: a.quotesRejected, color: STATUS.rejected },
-  ]
-  const funnelMax = Math.max(1, ...funnel.map(f => f.value))
   const answerRate = a.callsTotal > 0 ? Math.round((a.callsAnswered / a.callsTotal) * 100) : 0
 
   return (
@@ -87,32 +73,9 @@ export function DashboardAnalytics() {
         </div>
       )}
 
-      {/* ── Funnel + activity ── (call activity gated by the messages flag) */}
-      <div className={`sj-stagger grid gap-3 ${isEnabled('messages') ? 'lg:grid-cols-2' : ''}`}>
-        <Card>
-          <CardContent className="space-y-3.5 p-5">
-            <p className="sj-eyebrow">Quote funnel</p>
-            <div className="space-y-2.5">
-              {funnel.map(f => (
-                <div key={f.label} className="group flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-xs font-medium text-slate-500">{f.label}</span>
-                  {/* The track is the sunken surface, the fill the status
-                      colour — each bar is directly labelled at both ends,
-                      which is what lets the lighter hues be used at all. */}
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-900/[0.06]">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-700 ease-out"
-                      style={{ width: `${(f.value / funnelMax) * 100}%`, backgroundColor: f.color }}
-                    />
-                  </div>
-                  <span className="sj-figure w-8 shrink-0 text-right text-sm font-semibold text-slate-900">{f.value}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {isEnabled('messages') && (
+      {/* ── Call activity ── gated by the messages flag */}
+      {isEnabled('messages') && (
+        <div className="sj-stagger">
           <Card>
             <CardContent className="space-y-4 p-5">
               <p className="sj-eyebrow">Call activity</p>
@@ -128,8 +91,8 @@ export function DashboardAnalytics() {
               </div>
             </CardContent>
           </Card>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ── Clients channel split · reviews · unread ── (per-flag) */}
       {(() => {
