@@ -1,6 +1,5 @@
 import { DashboardAnalytics } from '@/components/DashboardAnalytics'
 import { DashboardHero } from '@/components/DashboardHero'
-import { MarketDashboardWidget } from '@/components/MarketDashboardWidget'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { AXIS, SERIES_RAMP, SERIES_RAMP_ALT, STATUS, tooltipLabelStyle, tooltipStyle } from '@/lib/chartTheme'
 import { JEWELRY_TYPE_OPTIONS } from '@/hooks/useQuoteBuilder'
@@ -147,15 +146,6 @@ const fetchQuotesDaily = async () => {
   return { today, yesterday, perDay }
 }
 
-const fetchClientsDaily = async () => {
-  const [today, yesterday, perDay] = await Promise.all([
-    clientService.countToday(),
-    clientService.countYesterday(),
-    clientService.countPerDay(7),
-  ])
-  return { today, yesterday, perDay }
-}
-
 function QuotesWidget() {
   return (
     <DailyWidget
@@ -164,19 +154,6 @@ function QuotesWidget() {
       icon={<FileText className="h-5 w-5" />}
       iconBg="bg-violet-50 text-violet-600"
       fetcher={fetchQuotesDaily}
-    />
-  )
-}
-
-function ClientsWidget() {
-  return (
-    <DailyWidget
-      label="New clients today"
-      tooltipLabel="New clients"
-      icon={<Users className="h-5 w-5" />}
-      iconBg="bg-sky-50 text-sky-600"
-      ramp={SERIES_RAMP_ALT}
-      fetcher={fetchClientsDaily}
     />
   )
 }
@@ -823,9 +800,8 @@ export function Dashboard() {
 
       <section className="space-y-4">
         <p className="sj-eyebrow">Today</p>
-        <div className="sj-stagger grid gap-4 xl:grid-cols-2">
+        <div className="sj-stagger">
           <QuotesWidget />
-          <ClientsWidget />
         </div>
       </section>
 
@@ -853,7 +829,6 @@ export function Dashboard() {
         <p className="sj-eyebrow">The book</p>
         <div className="sj-stagger space-y-4">
           <QuoteStatusWidget />
-          <MarketDashboardWidget />
           <TeamQuotesWidget />
         </div>
       </section>
