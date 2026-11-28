@@ -5,7 +5,6 @@ import { canAccess, type NavKey } from '@/constants/permissions'
 import { FEATURES, isFeatureKey } from '@/lib/featureFlags'
 import { canSeePayments } from '@/lib/paymentsAccess'
 import { useFeatures } from '@/hooks/useFeatures'
-import { useInboxUnread } from '@/hooks/useInboxUnread'
 import { useTourOnce } from '@/hooks/useTourOnce'
 import type { TourStep } from '@/lib/tour'
 import { useMemo } from 'react'
@@ -20,7 +19,6 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
-  MessageCircle,
   Menu,
   Package,
   Settings,
@@ -40,7 +38,6 @@ const navItems: { to: string; label: string; icon: typeof LayoutDashboard; key: 
   { to: '/quotes-list', label: 'Quotes', icon: FileText, key: 'quotes-list' },
   { to: '/stock', label: 'Stock Builder', icon: Package, key: 'stock' },
   { to: '/stock-list', label: 'Stock', icon: Package, key: 'stock-list' },
-  { to: '/messages', label: 'Messages', icon: MessageCircle, key: 'messages' },
   { to: '/clients', label: 'Clients', icon: Contact, key: 'clients' },
   { to: '/gemstones', label: 'Gemstones', icon: Diamond, key: 'gemstones' },
   { to: '/users', label: 'Users', icon: Users, key: 'users' },
@@ -61,7 +58,6 @@ const navTourCopy: Partial<Record<NavKey, string>> = {
   'quotes-list': 'Every saved quote, with status and full breakdown.',
   stock: 'Price and catalog pieces the store already has in stock.',
   'stock-list': 'Every stock piece, with quantity and status.',
-  messages: 'WhatsApp and SMS conversations with your clients, in one inbox.',
   clients: 'Your client list and each client\'s quote history.',
   gemstones: 'Reference prices for diamonds and gemstones.',
   users: 'Manage who has access, and what role they have.',
@@ -269,7 +265,6 @@ function SidebarContent({
                     )}
                   >
                     <Icon className="h-[17px] w-[17px]" />
-                    {key === 'messages' && <InboxBadge collapsed={collapsed} />}
                   </span>
                   {!collapsed && <span className="truncate">{label}</span>}
                   {key === 'quotes-wizard' && !collapsed && (
@@ -277,7 +272,6 @@ function SidebarContent({
                       Beta
                     </span>
                   )}
-                  {key === 'messages' && !collapsed && <InboxBadgeInline />}
                 </>
               )}
             </NavLink>
@@ -401,27 +395,5 @@ export function Sidebar({
         </div>
       </aside>
     </>
-  )
-}
-
-/** Small dot on top of the icon when the sidebar is collapsed. */
-function InboxBadge({ collapsed }: { collapsed: boolean }) {
-  const { unread } = useInboxUnread()
-  if (!collapsed || unread <= 0) return null
-  return (
-    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-[var(--theme-primary)]">
-      {unread > 99 ? '99+' : unread}
-    </span>
-  )
-}
-
-/** Numeric chip aligned at the end of the row when sidebar is expanded. */
-function InboxBadgeInline() {
-  const { unread } = useInboxUnread()
-  if (unread <= 0) return null
-  return (
-    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
-      {unread > 99 ? '99+' : unread}
-    </span>
   )
 }

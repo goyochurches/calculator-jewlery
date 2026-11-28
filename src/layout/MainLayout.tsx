@@ -56,10 +56,6 @@ const pageCopy: Record<string, { title: string; subtitle: string }> = {
     title: 'Stock',
     subtitle: 'Browse every piece in stock, with quantity and status.',
   },
-  '/messages': {
-    title: 'Messages',
-    subtitle: 'WhatsApp and SMS conversations with your clients — all in one inbox.',
-  },
   '/master-tables': {
     title: 'Master tables',
     subtitle: 'Reference data for metals, gemstones and price history.',

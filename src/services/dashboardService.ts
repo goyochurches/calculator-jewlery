@@ -13,16 +13,7 @@ export interface DashboardAnalytics {
   quotesApproved: number
   quotesFullyPaid: number
   quotesRejected: number
-  callsTotal: number
-  callsAnswered: number
-  callsMissed: number
-  callDurationSeconds: number
-  paymentsLogged: number
-  refundsLogged: number
-  unreadMessages: number
   clientsTotal: number
-  clientsWhatsapp: number
-  clientsSms: number
 }
 
 export const dashboardService = {

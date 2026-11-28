@@ -10,7 +10,7 @@ import {
   STATUS_LABELS,
   STATUS_STYLES,
   type StoneRole,
-  WhatsAppNotificationsBlock,
+  ApprovalNotificationsBlock,
 } from '@/components/QuoteDetailPanel'
 import { CopyShareLinkButton } from '@/components/CopyShareLinkButton'
 import { OpenQuoteButton } from '@/components/OpenQuoteButton'
@@ -42,7 +42,6 @@ import {
   FileDown,
   Gem,
   Layers,
-  MessageCircle,
   Percent,
   RefreshCw,
   Scale,
@@ -124,7 +123,6 @@ export default function QuoteDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [pdfLoading, setPdfLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [sendingLink, setSendingLink] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [statusLoading, setStatusLoading] = useState(false)
   const [expandedStones, setExpandedStones] = useState<Set<string>>(new Set())
   // Which cost groups the reader has FOLDED AWAY. Tracking the closed ones
@@ -197,24 +195,6 @@ export default function QuoteDetailPage() {
       setNotice({ title: 'Could not refresh the link', description: err instanceof Error ? err.message : undefined, variant: 'error' })
     } finally {
       setRefreshing(false)
-    }
-  }
-
-  const handleSendLink = async () => {
-    if (!quote) return
-    setSendingLink('sending')
-    try {
-      const r = await quotesService.sendLinkToClient(quote.id)
-      if (r.ok) {
-        setSendingLink('sent')
-        setTimeout(() => setSendingLink('idle'), 3000)
-      } else {
-        setNotice({ title: 'The link could not be sent', description: r.error ?? undefined, variant: 'error' })
-        setSendingLink('idle')
-      }
-    } catch (err) {
-      setNotice({ title: 'The link could not be sent', description: err instanceof Error ? err.message : undefined, variant: 'error' })
-      setSendingLink('idle')
     }
   }
 
@@ -1154,15 +1134,6 @@ export default function QuoteDetailPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <CopyShareLinkButton token={quote.publicToken} iconOnly={false} />
                 <OpenQuoteButton token={quote.publicToken} />
-                {quote.status === 'approved' && isEnabled('quote-send-link') && (
-                  <button onClick={handleSendLink} disabled={sendingLink === 'sending'}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-60">
-                    {sendingLink === 'sending' ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                      : sendingLink === 'sent' ? <Check className="h-3.5 w-3.5" />
-                      : <MessageCircle className="h-3.5 w-3.5" />}
-                    {sendingLink === 'sending' ? 'Sending…' : sendingLink === 'sent' ? 'Sent!' : 'Send to client'}
-                  </button>
-                )}
                 {isAdmin && (
                   <button onClick={handleRefreshToken} disabled={refreshing}
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60">
@@ -1188,8 +1159,8 @@ export default function QuoteDetailPage() {
             </Card>
           )}
 
-          {/* WhatsApp notifications */}
-          {isEnabled('quote-send-link') && <WhatsAppNotificationsBlock quote={quote} />}
+          {/* Approval notices */}
+          <ApprovalNotificationsBlock quote={quote} />
 
           {/* Payment plan */}
           {canSeePayments_ && isEnabled('payments') && quote.status !== 'rejected' && (

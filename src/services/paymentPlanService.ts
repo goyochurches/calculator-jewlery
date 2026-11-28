@@ -51,16 +51,6 @@ export const paymentPlanService = {
     return res.url
   },
 
-  /** Generates the link AND texts it to the client's WhatsApp. Returns
-   *  the send result so the UI can show success / "no recipient" / error. */
-  async sendCheckoutLinkViaWhatsApp(
-    quoteId: string | number,
-    installmentId: number,
-    method: PaymentMethodChoice = 'CARD',
-  ): Promise<{ ok: boolean; status: string | null; error: string | null; sid: string | null }> {
-    return api.post(`/api/quotes/${quoteId}/payment-plan/${installmentId}/send-whatsapp?method=${method}`, {})
-  },
-
   /** Issues a refund on Stripe. Pass `amount` (USD) for partial,
    *  omit for full. The webhook flips the installment status. */
   async refundInstallment(

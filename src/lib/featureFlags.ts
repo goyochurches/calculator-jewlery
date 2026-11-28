@@ -34,7 +34,6 @@ export type FeatureKey =
   | 'metals'
   | 'quotes'
   | 'quotes-list'
-  | 'messages'
   | 'clients'
   | 'gemstones'
   | 'users'
@@ -45,7 +44,6 @@ export type FeatureKey =
   | 'quote-delete'
   | 'quote-copy-text'
   | 'quote-pdf'
-  | 'quote-send-link'
 
 export interface FeatureDef {
   key: FeatureKey
@@ -62,7 +60,6 @@ export const FEATURE_CATALOG: FeatureDef[] = [
   { key: 'metals',        group: 'modules', label: 'Metals',        description: 'Live metal prices page.' },
   { key: 'quotes',        group: 'modules', label: 'Quote Builder', description: 'Create and edit quotes.' },
   { key: 'quotes-list',   group: 'modules', label: 'Quotes',        description: 'List of all saved quotes.' },
-  { key: 'messages',      group: 'modules', label: 'Messages',      description: 'Client inbox (SMS / WhatsApp).' },
   { key: 'clients',       group: 'modules', label: 'Clients',       description: 'Client directory.' },
   { key: 'gemstones',     group: 'modules', label: 'Gemstones',     description: 'Gemstone catalog.' },
   { key: 'users',         group: 'modules', label: 'Users',         description: 'Team members & roles.' },
@@ -72,7 +69,6 @@ export const FEATURE_CATALOG: FeatureDef[] = [
   { key: 'quote-delete',    group: 'features', label: 'Delete quotes',   description: 'Show the Delete button in the quote detail (admin only).' },
   { key: 'quote-copy-text', group: 'features', label: 'Copy quote text', description: 'Show the "Copy details to share" button on the public quote page.' },
   { key: 'quote-pdf',       group: 'features', label: 'Quote PDF',       description: 'Show the "PDF" download button in the quote detail.', defaultOn: false },
-  { key: 'quote-send-link', group: 'features', label: 'Send quote to client', description: 'Show the "Send to client" button that texts the share link via SMS / WhatsApp.', defaultOn: false },
 ]
 
 export type FeatureFlags = Record<FeatureKey, boolean>

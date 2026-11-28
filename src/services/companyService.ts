@@ -10,23 +10,6 @@ export interface CompanySettings {
   /** Google Maps Place ID of the shop — used to pull the rating + reviews
    *  into the Reviews page. Blank = reviews panel disabled. */
   googlePlaceId: string | null
-  // ── Twilio Voice (in-app calls) ──
-  /** Shop's voice-capable Twilio number (E.164) — outbound caller ID. */
-  voiceFrom?: string | null
-  /** Twilio TwiML App SID for Voice. */
-  voiceTwimlAppSid?: string | null
-  /** Twilio Standard API Key SID (signs Voice tokens). */
-  voiceApiKeySid?: string | null
-  /** Twilio API Key secret. */
-  voiceApiKeySecret?: string | null
-  /** Optional phone (E.164) to forward inbound calls to. Blank → ring the app. */
-  voiceForwardTo?: string | null
-  // ── Message routing / TEST mode ──
-  /** When true, ALL outbound WhatsApp + SMS go to testRedirectPhone instead of
-   *  the real client. False → real recipients. */
-  testMode?: boolean | null
-  /** Phone (E.164) that receives all messages while testMode is on. */
-  testRedirectPhone?: string | null
   /** Comma-separated app_user ids who receive a quote's approval link. */
   approvalUserIds?: string | null
   /** Extra email addresses for the pending-approval notice, for people who

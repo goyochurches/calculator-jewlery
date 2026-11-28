@@ -61,24 +61,9 @@ export function Configuration() {
   const [brandSaved, setBrandSaved] = useState(false)
   const [brandSaving, setBrandSaving] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  // Integrations — Twilio Voice + Firebase FCM
-  const [voiceFrom, setVoiceFrom] = useState(settings.voiceFrom ?? '')
-  const [voiceTwimlAppSid, setVoiceTwimlAppSid] = useState(settings.voiceTwimlAppSid ?? '')
-  const [voiceApiKeySid, setVoiceApiKeySid] = useState(settings.voiceApiKeySid ?? '')
-  const [voiceApiKeySecret, setVoiceApiKeySecret] = useState(settings.voiceApiKeySecret ?? '')
-  const [voiceForwardTo, setVoiceForwardTo] = useState(settings.voiceForwardTo ?? '')
   const [firebaseJson, setFirebaseJson] = useState(settings.firebaseCredentialsJson ?? '')
-  const [twilioSaved, setTwilioSaved] = useState(false)
-  const [twilioSaving, setTwilioSaving] = useState(false)
   const [fbSaved, setFbSaved] = useState(false)
   const [fbSaving, setFbSaving] = useState(false)
-
-  // Message routing — TEST mode (reroute all WhatsApp + SMS to a test phone)
-  const [testMode, setTestMode] = useState<boolean>(settings.testMode ?? false)
-  const [testPhone, setTestPhone] = useState(settings.testRedirectPhone ?? '')
-  const [routingSaved, setRoutingSaved] = useState(false)
-  const [routingSaving, setRoutingSaving] = useState(false)
 
   // Quote approvers — which users get the approval link, by WhatsApp and email
   const [users, setUsers] = useState<Usuario[]>([])
@@ -103,14 +88,7 @@ export function Configuration() {
     setLogoPreview(logo)
     setReviewUrl(googleReviewUrl ?? '')
     setPlaceId(googlePlaceId ?? '')
-    setVoiceFrom(settings.voiceFrom ?? '')
-    setVoiceTwimlAppSid(settings.voiceTwimlAppSid ?? '')
-    setVoiceApiKeySid(settings.voiceApiKeySid ?? '')
-    setVoiceApiKeySecret(settings.voiceApiKeySecret ?? '')
-    setVoiceForwardTo(settings.voiceForwardTo ?? '')
     setFirebaseJson(settings.firebaseCredentialsJson ?? '')
-    setTestMode(settings.testMode ?? false)
-    setTestPhone(settings.testRedirectPhone ?? '')
     setApproverIds((settings.approvalUserIds ?? '').split(',').map((s) => s.trim()).filter(Boolean))
     setApprovalEmails(settings.approvalEmails ?? '')
     setFlags(parseFeatureFlags(settings.featureFlags))
@@ -158,38 +136,6 @@ export function Configuration() {
   }
 
   const trimOrNull = (v: string) => (v.trim() === '' ? null : v.trim())
-
-  const handleSaveTwilio = async () => {
-    setTwilioSaving(true)
-    try {
-      await saveBrand({
-        voiceFrom: trimOrNull(voiceFrom),
-        voiceTwimlAppSid: trimOrNull(voiceTwimlAppSid),
-        voiceApiKeySid: trimOrNull(voiceApiKeySid),
-        voiceApiKeySecret: trimOrNull(voiceApiKeySecret),
-        voiceForwardTo: trimOrNull(voiceForwardTo),
-      })
-      setTwilioSaved(true)
-      setTimeout(() => setTwilioSaved(false), 2500)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setTwilioSaving(false)
-    }
-  }
-
-  const handleSaveRouting = async () => {
-    setRoutingSaving(true)
-    try {
-      await saveBrand({ testMode, testRedirectPhone: trimOrNull(testPhone) })
-      setRoutingSaved(true)
-      setTimeout(() => setRoutingSaved(false), 2500)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setRoutingSaving(false)
-    }
-  }
 
   const toggleApprover = (id: string) =>
     setApproverIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -415,153 +361,12 @@ export function Configuration() {
         </CardContent>
       </Card>
 
-      {/* Twilio — in-app calls */}
-      <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-base font-semibold text-slate-900">Twilio · Calls</CardTitle>
-          <p className="text-sm text-slate-500">Powers in-app phone calls with the shop's number as caller ID.</p>
-        </CardHeader>
-        <CardContent className="space-y-5 px-6 py-6">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-900">Shop phone number (caller ID)</label>
-            <input
-              type="text"
-              value={voiceFrom}
-              onChange={(e) => setVoiceFrom(e.target.value)}
-              className={inputClass}
-              placeholder="+1 213 460 5897"
-            />
-            <p className="text-xs text-slate-400">The voice-capable Twilio number customers see when the app calls them.</p>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-900">Forward incoming calls to</label>
-            <input
-              type="text"
-              value={voiceForwardTo}
-              onChange={(e) => setVoiceForwardTo(e.target.value)}
-              className={inputClass}
-              placeholder="+1 213 000 0000"
-            />
-            <p className="text-xs text-slate-400">
-              Optional. When set, inbound calls ring this real phone. Leave blank to ring the app (simone-mobile) instead. Either way the call is logged in the chat.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-900">TwiML App SID</label>
-            <input
-              type="text"
-              value={voiceTwimlAppSid}
-              onChange={(e) => setVoiceTwimlAppSid(e.target.value)}
-              className={inputClass}
-              placeholder="AP…"
-            />
-            <p className="text-xs text-slate-400">
-              Twilio Console → Voice → TwiML Apps. Its Voice Request URL must be{' '}
-              <code className="rounded bg-slate-100 px-1">/api/public/webhooks/twilio/voice</code>.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-900">API Key SID</label>
-              <input
-                type="text"
-                value={voiceApiKeySid}
-                onChange={(e) => setVoiceApiKeySid(e.target.value)}
-                className={inputClass}
-                placeholder="SK…"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-900">API Key Secret</label>
-              <input
-                type="password"
-                value={voiceApiKeySecret}
-                onChange={(e) => setVoiceApiKeySecret(e.target.value)}
-                className={inputClass}
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button
-              size="lg"
-              className="rounded-2xl px-5 text-white"
-              style={{ backgroundColor: draft.primary }}
-              onClick={handleSaveTwilio}
-              disabled={twilioSaving}
-            >
-              {twilioSaving ? 'Saving…' : 'Save Twilio'}
-            </Button>
-            {twilioSaved && <span className="text-sm font-medium text-emerald-600">Saved</span>}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Message routing · TEST mode */}
-      <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-base font-semibold text-slate-900">Message routing · TEST mode</CardTitle>
-          <p className="text-sm text-slate-500">
-            While ON, every outbound WhatsApp <strong>and</strong> SMS goes to your test phone instead of the real client. Turn OFF to send to real clients.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-5 px-6 py-6">
-          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <span>
-              <span className="block text-sm font-semibold text-slate-900">Test mode</span>
-              <span className="block text-xs text-slate-400">Reroute all outbound WhatsApp + SMS to the test phone below.</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={testMode}
-              onChange={(e) => setTestMode(e.target.checked)}
-              className="h-5 w-5 cursor-pointer rounded border-slate-300"
-            />
-          </label>
-
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-900">Test phone</label>
-            <input
-              type="text"
-              value={testPhone}
-              onChange={(e) => setTestPhone(e.target.value)}
-              className={inputClass}
-              placeholder="+34664577327"
-            />
-            <p className="text-xs text-slate-400">
-              Receives all messages while test mode is on.{' '}
-              {testMode && testPhone.trim() === '' && (
-                <span className="font-semibold text-rose-500">Set a phone, or messages will still go to real clients.</span>
-              )}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button
-              size="lg"
-              className="rounded-2xl px-5 text-white"
-              style={{ backgroundColor: draft.primary }}
-              onClick={handleSaveRouting}
-              disabled={routingSaving}
-            >
-              {routingSaving ? 'Saving…' : 'Save routing'}
-            </Button>
-            {routingSaved && <span className="text-sm font-medium text-emerald-600">Saved</span>}
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Quote approvers */}
       <Card className="rounded-[30px] border border-white/80 bg-white/92 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
         <CardHeader className="border-b border-slate-100">
           <CardTitle className="text-base font-semibold text-slate-900">Quote approvers</CardTitle>
           <p className="text-sm text-slate-500">
-            Who gets told when a quote is waiting for sign-off. Each approver is emailed, and
-            also texted if they have a phone on file.
+            Who gets told when a quote is waiting for sign-off. Each approver is emailed.
           </p>
         </CardHeader>
         <CardContent className="space-y-5 px-6 py-6">

@@ -21,7 +21,6 @@ import StockDetailPage from '@/pages/StockDetail'
 import { ProfilePage } from '@/pages/Profile'
 import { ClientsPage } from '@/pages/Clients'
 import { ClientDetailPage } from '@/pages/ClientDetail'
-import { InboxPage } from '@/pages/Inbox'
 import { PublicQuotePage } from '@/pages/PublicQuote'
 import { ApprovalPage } from '@/pages/Approval'
 import { PaymentSuccessPage } from '@/pages/PaymentSuccess'
@@ -83,7 +82,7 @@ export default function App() {
             <Route path="/setup-password/:token" element={<SetupPassword />} />
             {/* Public, unauthenticated quote viewer for shareable links */}
             <Route path="/q/:token" element={<PublicQuotePage />} />
-            {/* Public approval page reached from the WhatsApp link sent to
+            {/* Public approval page reached from the emailed link sent to
                 the admin when a quote is saved as PENDING. */}
             <Route path="/approve/:token" element={<ApprovalPage />} />
             <Route path="/payment-success" element={<PaymentSuccessPage />} />
@@ -113,9 +112,6 @@ export default function App() {
                 <Route element={<RequirePermission permission="stock-list" />}>
                   <Route path="/stock-list" element={<StockListPage />} />
                   <Route path="/stock-list/:id" element={<StockDetailPage />} />
-                </Route>
-                <Route element={<RequirePermission permission="messages" />}>
-                  <Route path="/messages" element={<InboxPage />} />
                 </Route>
                 <Route element={<RequirePermission permission="gemstones" />}>
                   <Route path="/gemstones" element={<GemstonesPage />} />

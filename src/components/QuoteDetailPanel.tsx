@@ -199,24 +199,6 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
       setNotice({ title: 'Could not download the PDF', description: err instanceof Error ? err.message : undefined, variant: 'error' })
     } finally { setPdfLoading(false) }
   }
-  // Send the public quote link to the client via their preferred channel.
-  const [sendingLink, setSendingLink] = useState<'idle' | 'sending' | 'sent'>('idle')
-  const handleSendLink = async () => {
-    setSendingLink('sending')
-    try {
-      const r = await quotesService.sendLinkToClient(quote.id)
-      if (r.ok) {
-        setSendingLink('sent')
-        setTimeout(() => setSendingLink('idle'), 3000)
-      } else {
-        setNotice({ title: 'The link could not be sent', description: r.error ?? 'Please try again.', variant: 'error' })
-        setSendingLink('idle')
-      }
-    } catch (err) {
-      setNotice({ title: 'The link could not be sent', description: err instanceof Error ? err.message : undefined, variant: 'error' })
-      setSendingLink('idle')
-    }
-  }
   // Per-stone expand/collapse state. Keys are `${role}-${index}`. We seed the
   // set with every stone so the detail view shows the full information by
   // default — the user can still collapse individual rows with the chevron.
@@ -562,21 +544,6 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <CopyShareLinkButton token={quote.publicToken} iconOnly={false} />
               <OpenQuoteButton token={quote.publicToken} />
-              {quote.status === 'approved' && isEnabled('quote-send-link') && (
-                <button
-                  onClick={handleSendLink}
-                  disabled={sendingLink === 'sending'}
-                  title="Send the quote link to the client via their preferred channel (SMS / WhatsApp)"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60"
-                >
-                  {sendingLink === 'sending'
-                    ? <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    : sendingLink === 'sent'
-                      ? <Check className="h-3.5 w-3.5" />
-                      : <MessageCircle className="h-3.5 w-3.5" />}
-                  {sendingLink === 'sending' ? 'Sending…' : sendingLink === 'sent' ? 'Sent!' : 'Send to client'}
-                </button>
-              )}
               {isAdmin && onRefreshToken && (
                 <button
                   type="button"
@@ -610,12 +577,9 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
           </div>
         )}
 
-        {/* WhatsApp notifications — visible to admins so they can verify the
-            approval flow worked (or diagnose why a message didn't go out).
-            Gated behind the same WhatsApp/SMS flag as the "Send to client"
-            button: when that feature is off, the whole notifications timeline
-            is hidden too. */}
-        {isEnabled('quote-send-link') && <WhatsAppNotificationsBlock quote={quote} />}
+        {/* Approval-email timeline — visible to admins so they can verify the
+            approval flow worked, or diagnose why a notice never arrived. */}
+        <ApprovalNotificationsBlock quote={quote} />
 
         <PhotoDetail src={quote.photo} />
 
@@ -1387,18 +1351,15 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
   )
 }
 
-/** Full WhatsApp / approval-link activity timeline for the quote. Renders
- *  every event in chronological order so the admin gets a "history of what
- *  happened with this quote" view — useful for diagnosing missed messages
- *  or just confirming that the customer actually opened the share link.
+/** Approval-link activity timeline for the quote, in chronological order, so
+ *  an admin can see what actually happened — useful for diagnosing a notice
+ *  that never arrived.
  *
  *  Event types (each becomes one row when there's data for it):
- *   1. Approval link → Admin               (PENDING quote was created with discount > 15%)
- *   2. Admin decision via link              (admin clicked approve/reject on the WhatsApp link)
- *   3. Share link → Creator                 (quote was approved, creator gets the public link)
- *   4. Customer opened → Creator            (customer opened the share link; cooldown 30 min)
+ *   1. Approval link → Approvers  (a PENDING quote was created and emailed out)
+ *   2. Decision via link           (an approver opened the link and chose)
  */
-export function WhatsAppNotificationsBlock({ quote }: { quote: SavedQuote }) {
+export function ApprovalNotificationsBlock({ quote }: { quote: SavedQuote }) {
   type Event = {
     key: string
     at: string | null
@@ -1408,19 +1369,19 @@ export function WhatsAppNotificationsBlock({ quote }: { quote: SavedQuote }) {
   }
   const events: Event[] = []
 
-  if (quote.pendingWhatsappStatus != null || quote.pendingWhatsappTo != null || quote.pendingWhatsappError != null) {
+  if (quote.pendingEmailStatus != null || quote.pendingEmailTo != null || quote.pendingEmailError != null) {
     events.push({
       key: 'pending',
-      at: quote.pendingWhatsappSentAt ?? null,
+      at: quote.pendingEmailSentAt ?? null,
       seq: 1,
-      row: <WhatsAppRow
-        title="Approval link → Admin"
-        subtitle="Sent when the quote was saved as Pending (discount > 15%)."
-        sentAt={quote.pendingWhatsappSentAt ?? null}
-        to={quote.pendingWhatsappTo ?? null}
+      row: <DeliveryRow
+        title="Approval link → Approvers"
+        subtitle="Emailed when the quote was saved as Pending."
+        sentAt={quote.pendingEmailSentAt ?? null}
+        to={quote.pendingEmailTo ?? null}
         toLabel={null}
-        status={quote.pendingWhatsappStatus ?? null}
-        error={quote.pendingWhatsappError ?? null}
+        status={quote.pendingEmailStatus ?? null}
+        error={quote.pendingEmailError ?? null}
       />,
     })
   }
@@ -1434,44 +1395,6 @@ export function WhatsAppNotificationsBlock({ quote }: { quote: SavedQuote }) {
         action={quote.approvalAction}
         at={quote.approvalActionAt}
         reason={quote.approvalRejectionReason ?? null}
-      />,
-    })
-  }
-
-  if (quote.approvalWhatsappStatus != null || quote.approvalWhatsappError != null) {
-    events.push({
-      key: 'approval',
-      at: quote.approvalWhatsappSentAt ?? null,
-      seq: 3,
-      row: <WhatsAppRow
-        title="Share link → Creator"
-        subtitle="Sent when the quote was approved, so the creator can forward the public link to the customer."
-        sentAt={quote.approvalWhatsappSentAt ?? null}
-        to={null}
-        toLabel={quote.createdBy ?? null}
-        status={quote.approvalWhatsappStatus ?? null}
-        error={quote.approvalWhatsappError ?? null}
-      />,
-    })
-  }
-
-  if (quote.openedWhatsappStatus != null || quote.openedWhatsappError != null) {
-    const openCount = quote.openCount ?? 0
-    const repeatNote = openCount > 1
-      ? ` · customer has opened ${openCount} time${openCount === 1 ? '' : 's'} total (repeats within 30 min collapse into one notification)`
-      : ' · further opens within 30 min collapse into one notification'
-    events.push({
-      key: 'opened',
-      at: quote.openedWhatsappSentAt ?? null,
-      seq: 4,
-      row: <WhatsAppRow
-        title="Customer opened → Creator"
-        subtitle={`Sent when the customer opened the share link${repeatNote}.`}
-        sentAt={quote.openedWhatsappSentAt ?? null}
-        to={null}
-        toLabel={quote.createdBy ?? null}
-        status={quote.openedWhatsappStatus ?? null}
-        error={quote.openedWhatsappError ?? null}
       />,
     })
   }
@@ -1492,7 +1415,7 @@ export function WhatsAppNotificationsBlock({ quote }: { quote: SavedQuote }) {
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-          WhatsApp notifications · timeline
+          Approval notices · timeline
         </p>
         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
           Internal
@@ -1504,7 +1427,7 @@ export function WhatsAppNotificationsBlock({ quote }: { quote: SavedQuote }) {
 }
 
 /** Compact row recording when (and how) the admin took action via the
- *  WhatsApp approval link. Distinct visual from the WhatsApp rows because
+ *  approval link. Distinct visual from the delivery rows because
  *  this isn't a message send — it's the admin's decision being captured. */
 function AdminActionRow({ action, at, reason }: { action: 'APPROVED' | 'REJECTED'; at: string; reason?: string | null }) {
   const isApproved = action === 'APPROVED'
@@ -1519,13 +1442,13 @@ function AdminActionRow({ action, at, reason }: { action: 'APPROVED' | 'REJECTED
         <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${iconTone}`} />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-900">Admin decision via WhatsApp link</p>
+            <p className="text-xs font-semibold text-slate-900">Decision via the approval link</p>
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${chipTone}`}>
               {label}
             </span>
           </div>
           <p className="text-[11px] text-slate-500">
-            The admin opened the approval link in WhatsApp and clicked {isApproved ? 'Approve' : 'Reject'}.
+            An approver opened the emailed link and clicked {isApproved ? 'Approve' : 'Reject'}.
           </p>
           {!isApproved && reason && (
             <div className="mt-1 rounded-lg bg-white/70 px-2 py-1.5 text-[11px] text-rose-800">
@@ -1542,7 +1465,7 @@ function AdminActionRow({ action, at, reason }: { action: 'APPROVED' | 'REJECTED
   )
 }
 
-function WhatsAppRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
+function DeliveryRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
   title: string
   subtitle: string
   /** When the message went out (so the timeline reads top→bottom in order). */
@@ -1558,7 +1481,7 @@ function WhatsAppRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
   const isOk       = ['SENT', 'DELIVERED', 'READ'].includes(s)
   const isQueued   = ['QUEUED', 'SENDING', 'ACCEPTED'].includes(s) && !isOk
   const isMissing  = s === 'NOT_CONFIGURED' || s === 'NO_RECIPIENT'
-  // A true "error" is when Twilio/UltraMsg returned a failure. NO_RECIPIENT
+  // A true "error" is when the mail server returned a failure. NO_RECIPIENT
   // gets its own amber treatment (missing config / phone) so users can tell
   // the difference at a glance between "the gateway refused it" and "we
   // never even tried because nobody told us where to send".
@@ -1581,8 +1504,7 @@ function WhatsAppRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
                     : !s ? 'Not sent'
                     : s
 
-  // Strip the "whatsapp:" prefix when displaying so the phone reads cleanly.
-  const prettyPhone = to ? to.replace(/^whatsapp:/i, '') : null
+  const prettyPhone = to
 
   // Color of the explanation box: rose for real failures, amber for the
   // "missing config / no phone" case (it's a setup problem, not a delivery error).

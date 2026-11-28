@@ -18,7 +18,6 @@ export type NavKey =
   | 'configuration'
   | 'master-tables'
   | 'payments'
-  | 'messages'
   | 'reviews'
   | 'market-prices'
 
@@ -39,14 +38,13 @@ export const ROLE_PERMISSIONS: Record<Role, NavKey[]> = {
     'configuration',
     'master-tables',
     'payments',
-    'messages',
     'reviews',
     'market-prices',
   ],
-  MANAGER: ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'messages', 'market-prices'],
-  JEWELER: ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'messages', 'market-prices'],
-  SALES:   ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'messages', 'market-prices'],
-  VIEWER:  ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'messages', 'market-prices'],
+  MANAGER: ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'market-prices'],
+  JEWELER: ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'market-prices'],
+  SALES:   ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'market-prices'],
+  VIEWER:  ['quotes', 'quotes-wizard', 'quotes-list', 'stock', 'stock-list', 'gemstones', 'market-prices'],
 }
 
 export function canAccess(role: Role | undefined, key: NavKey): boolean {

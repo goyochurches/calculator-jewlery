@@ -37,8 +37,8 @@ export interface Usuario {
   /** Base64 / URL of the user's profile photo (separate from the
    *  emoji-style `avatar` initial). */
   photo?: string | null
-  /** Full international format without "whatsapp:" prefix (e.g. "+34612345678").
-   *  Used by backend to send WhatsApp on quote approval. Internal only. */
+  /** Full international format (e.g. "+34612345678"). Contact detail only
+   *  — nothing in the app sends to it any more. Internal only. */
   phone?: string | null
   /** Full history of invite/reset-password sends for this user, newest
    *  first. Empty if one was never sent (e.g. seeded accounts). */
@@ -278,25 +278,17 @@ export interface SavedQuote {
    *  there is only one level of nesting in the UI). Null for standalone
    *  quotes. */
   parentQuoteId?: number | null
-  /** Pending-approval WhatsApp (admin) — status, recipient, error and when. */
-  pendingWhatsappStatus?: string | null
-  pendingWhatsappTo?: string | null
-  pendingWhatsappError?: string | null
-  pendingWhatsappSentAt?: string | null
-  /** Approval action taken via the WhatsApp link (token consumption). */
+  /** Pending-approval email — status, recipients, error and when. */
+  pendingEmailStatus?: string | null
+  pendingEmailTo?: string | null
+  pendingEmailError?: string | null
+  pendingEmailSentAt?: string | null
+  /** Approval action taken via the emailed link (token consumption). */
   approvalActionAt?: string | null
   approvalAction?: 'APPROVED' | 'REJECTED' | null
-  /** Free-text reason the admin gave when rejecting via the WhatsApp
+  /** Free-text reason given when rejecting via the emailed
    *  link. Surfaced in the detail panel so the creator knows why. */
   approvalRejectionReason?: string | null
-  /** Approval-notification WhatsApp (creator) — status, error, when. */
-  approvalWhatsappStatus?: string | null
-  approvalWhatsappError?: string | null
-  approvalWhatsappSentAt?: string | null
-  /** Customer-opened WhatsApp (creator) — status, error, when. */
-  openedWhatsappStatus?: string | null
-  openedWhatsappError?: string | null
-  openedWhatsappSentAt?: string | null
   /** Payment plan rollup — computed server-side from installments. Absent
    *  (or hasPlan=false) when no plan has been set up. */
   paymentHasPlan?: boolean | null

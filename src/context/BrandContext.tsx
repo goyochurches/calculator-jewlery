@@ -7,10 +7,6 @@ const DEFAULTS: CompanySettings = {
   logoBase64: null,
   googleReviewUrl: null,
   googlePlaceId: null,
-  voiceFrom: null,
-  voiceTwimlAppSid: null,
-  voiceApiKeySid: null,
-  voiceApiKeySecret: null,
   firebaseCredentialsJson: null,
   featureFlags: null,
 }

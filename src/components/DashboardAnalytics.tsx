@@ -3,21 +3,13 @@ import { useFeatures } from '@/hooks/useFeatures'
 import { useDashboardAnalytics } from '@/hooks/useDashboardAnalytics'
 import { reviewsService, type GoogleReviews } from '@/services/reviewsService'
 import {
-  AlertTriangle, BanknoteIcon, Clock, MessageCircle, Phone, PhoneMissed,
-  RotateCcw, Smartphone, Star, Wallet,
+  AlertTriangle, BanknoteIcon, RotateCcw, Star, Users, Wallet,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 const money = (n: number) =>
   `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-function duration(totalSeconds: number): string {
-  const h = Math.floor(totalSeconds / 3600)
-  const m = Math.floor((totalSeconds % 3600) / 60)
-  if (h > 0) return `${h}h ${m}m`
-  const s = totalSeconds % 60
-  return m > 0 ? `${m}m ${s}s` : `${s}s`
-}
 
 /** Analyst-grade KPIs: money collected vs outstanding/overdue, call activity,
  *  client channel split and Google rating. */
@@ -55,8 +47,6 @@ export function DashboardAnalytics() {
     )
   }
 
-  const answerRate = a.callsTotal > 0 ? Math.round((a.callsAnswered / a.callsTotal) * 100) : 0
-
   return (
     <section className="space-y-4">
       <p className="sj-eyebrow">Business analytics</p>
@@ -73,38 +63,12 @@ export function DashboardAnalytics() {
         </div>
       )}
 
-      {/* ── Call activity ── gated by the messages flag */}
-      {isEnabled('messages') && (
-        <div className="sj-stagger">
-          <Card>
-            <CardContent className="space-y-4 p-5">
-              <p className="sj-eyebrow">Call activity</p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <MiniStat icon={<Phone className="h-4 w-4 text-sky-600" />} label="Total" value={a.callsTotal} />
-                <MiniStat icon={<Phone className="h-4 w-4 text-emerald-600" />} label="Answered" value={a.callsAnswered} sub={`${answerRate}%`} />
-                <MiniStat icon={<PhoneMissed className="h-4 w-4 text-rose-600" />} label="Missed" value={a.callsMissed} />
-              </div>
-              <div className="sj-well flex items-center gap-2 px-3 py-2.5 text-xs text-slate-500">
-                <Clock className="h-3.5 w-3.5 shrink-0" />
-                Total talk time:{' '}
-                <span className="sj-figure font-semibold text-slate-800">{duration(a.callDurationSeconds)}</span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* ── Clients channel split · reviews · unread ── (per-flag) */}
+      {/* ── Clients · reviews ── (per-flag) */}
       {(() => {
         const kpis: React.ReactNode[] = []
-        if (isEnabled('messages')) {
-          kpis.push(
-            <Kpi key="wa" icon={<MessageCircle className="h-4 w-4" />} tone="emerald" label="Clients · WhatsApp" value={String(a.clientsWhatsapp)}
-              hint={`${a.clientsTotal} total clients`} />,
-            <Kpi key="sms" icon={<Smartphone className="h-4 w-4" />} tone="sky" label="Clients · SMS" value={String(a.clientsSms)} />,
-            <Kpi key="unread" icon={<MessageCircle className="h-4 w-4" />} tone="rose" label="Unread messages" value={String(a.unreadMessages)} />,
-          )
-        }
+        kpis.push(
+          <Kpi key="clients" icon={<Users className="h-4 w-4" />} tone="sky" label="Clients" value={String(a.clientsTotal)} />,
+        )
         if (isEnabled('reviews')) {
           kpis.push(
             <Kpi
@@ -157,17 +121,3 @@ function Kpi({ icon, tone, label, value, hint }: {
   )
 }
 
-function MiniStat({ icon, label, value, sub }: {
-  icon: React.ReactNode
-  label: string
-  value: number
-  sub?: string
-}) {
-  return (
-    <div className="sj-well px-3 py-3 text-center">
-      <div className="mb-1 flex justify-center">{icon}</div>
-      <p className="sj-figure text-xl font-semibold text-slate-900">{value}</p>
-      <p className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-400">{label}{sub ? ` · ${sub}` : ''}</p>
-    </div>
-  )
-}

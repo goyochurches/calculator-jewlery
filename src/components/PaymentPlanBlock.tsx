@@ -30,7 +30,7 @@ interface Draft {
 
 /** Inline editor + viewer of a quote's payment plan. Wipes & recreates on
  *  save (matches the backend semantics — there's no per-row update). */
-export function PaymentPlanBlock({ quoteId, total, clientPhone, quoteTitle, onPaymentChanged }: Props) {
+export function PaymentPlanBlock({ quoteId, total, quoteTitle, onPaymentChanged }: Props) {
   const [plan, setPlan] = useState<PaymentInstallment[] | null>(null)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState(false)
@@ -39,8 +39,6 @@ export function PaymentPlanBlock({ quoteId, total, clientPhone, quoteTitle, onPa
   const [error, setError] = useState<string | null>(null)
   const [linkLoadingId, setLinkLoadingId] = useState<number | null>(null)
   const [copiedId, setCopiedId] = useState<number | null>(null)
-  const [sendingId, setSendingId] = useState<number | null>(null)
-  const [sentId, setSentId] = useState<number | null>(null)
   /** Per-installment refund phase: 'requesting' (API in flight),
    *  'awaiting' (waiting for Stripe webhook to confirm), 'completed'
    *  (status flipped to REFUNDED). Absent = idle. Lets us show distinct
@@ -164,25 +162,6 @@ export function PaymentPlanBlock({ quoteId, total, clientPhone, quoteTitle, onPa
     }
   }
 
-  const handleSendWhatsApp = async (installment: PaymentInstallment) => {
-    if (!clientPhone) return
-    setSendingId(installment.id)
-    setError(null)
-    try {
-      const res = await paymentPlanService.sendCheckoutLinkViaWhatsApp(quoteId, installment.id, methodFor(installment.id))
-      if (!res.ok) {
-        setError(res.error ?? 'WhatsApp send failed')
-      } else {
-        setSentId(installment.id)
-        setTimeout(() => setSentId(s => s === installment.id ? null : s), 3000)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send WhatsApp')
-    } finally {
-      setSendingId(null)
-    }
-  }
-
   const handleRefund = (installment: PaymentInstallment) => {
     setError(null)
     setRefundDialogFor(installment)
@@ -294,14 +273,10 @@ export function PaymentPlanBlock({ quoteId, total, clientPhone, quoteTitle, onPa
               total={plan.length}
               copied={copiedId === p.id}
               loading={linkLoadingId === p.id}
-              sending={sendingId === p.id}
-              sent={sentId === p.id}
               refundPhase={refundState[p.id] ?? null}
-              clientPhone={clientPhone ?? null}
               method={methodFor(p.id)}
               onMethodChange={(m) => setMethodById(prev => ({ ...prev, [p.id]: m }))}
               onCopy={() => handleCopyLink(p)}
-              onSendWhatsApp={() => handleSendWhatsApp(p)}
               onRefund={() => handleRefund(p)}
             />
           ))}
@@ -607,22 +582,18 @@ function MethodSelector({ value, onChange, disabled }: {
 }
 
 function InstallmentRow({
-  installment, index, total, copied, loading, sending, sent, refundPhase,
-  clientPhone, method, onMethodChange, onCopy, onSendWhatsApp, onRefund,
+  installment, index, total, copied, loading, refundPhase,
+  method, onMethodChange, onCopy, onRefund,
 }: {
   installment: PaymentInstallment
   index: number
   total: number
   copied: boolean
   loading: boolean
-  sending: boolean
-  sent: boolean
   refundPhase: 'requesting' | 'awaiting' | 'completed' | null
-  clientPhone: string | null
   method: PaymentMethodChoice
   onMethodChange: (m: PaymentMethodChoice) => void
   onCopy: () => void
-  onSendWhatsApp: () => void
   onRefund: () => void
 }) {
   const isPaid = installment.status === 'PAID'
@@ -697,32 +668,18 @@ function InstallmentRow({
 
       {!isPaid && !isProcessing && !isCanceled && !isRefunded && (
         <div className="mt-2 space-y-2">
-          <MethodSelector value={method} onChange={onMethodChange} disabled={loading || sending} />
+          <MethodSelector value={method} onChange={onMethodChange} disabled={loading} />
           <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onCopy}
-            disabled={loading || sending}
+            disabled={loading}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-slate-800 disabled:opacity-60"
           >
             {loading      ? <Loader2 className="h-3 w-3 animate-spin" />
               : copied    ? <Check className="h-3 w-3" />
               :             <Copy className="h-3 w-3" />}
             {loading ? 'Generating…' : copied ? 'Copied!' : 'Copy pay link'}
-          </button>
-          <button
-            type="button"
-            onClick={onSendWhatsApp}
-            disabled={!clientPhone || sending || loading}
-            title={clientPhone
-              ? `Send the payment link to ${clientPhone} via their preferred channel (SMS / WhatsApp)`
-              : 'Client has no phone on file — set one on the client record to enable this'}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-          >
-            {sending  ? <Loader2 className="h-3 w-3 animate-spin" />
-              : sent  ? <Check className="h-3 w-3" />
-              :         <MessageCircle className="h-3 w-3" />}
-            {sending ? 'Sending…' : sent ? 'Sent!' : 'Send'}
           </button>
           {installment.stripeSessionUrl && !loading && !copied && (
             <a

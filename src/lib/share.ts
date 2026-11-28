@@ -1,6 +1,6 @@
 // Helpers for the public quote share link.
 
-/** Build the absolute URL the client receives in an email/WhatsApp/etc. */
+/** Build the absolute URL the client receives in an email, a message, etc. */
 export function publicQuoteUrl(token: string): string {
   if (typeof window === 'undefined') return `/q/${token}`
   return `${window.location.origin}/q/${token}`

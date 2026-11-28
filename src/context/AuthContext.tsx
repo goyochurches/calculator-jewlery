@@ -10,8 +10,8 @@ export interface AuthUser {
   avatar: string
   bio?: string | null
   photo?: string | null
-  /** Full international format without "whatsapp:" prefix
-   *  (e.g. "+34612345678"). Used by backend to send WhatsApp
+  /** Full international format (e.g. "+34612345678"). A contact detail
+   *  only — nothing in the app sends to it
    *  notifications when one of the user's quotes is approved. */
   phone?: string | null
 }

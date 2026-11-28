@@ -134,23 +134,15 @@ interface ApiQuote {
    *  (mirrors the pattern used for `client`). The backend never echoes
    *  this back as an object; it surfaces `parentQuoteId` instead. */
   parentQuote?: { id: number } | null
-  /** Pending-approval WhatsApp (admin) — status / recipient / error / when. */
-  pendingWhatsappStatus?: string | null
-  pendingWhatsappTo?: string | null
-  pendingWhatsappError?: string | null
-  pendingWhatsappSentAt?: string | null
-  /** Admin action via the WhatsApp link (token consumption). */
+  /** Pending-approval email — status / recipients / error / when. */
+  pendingEmailStatus?: string | null
+  pendingEmailTo?: string | null
+  pendingEmailError?: string | null
+  pendingEmailSentAt?: string | null
+  /** Approver action via the emailed link (token consumption). */
   approvalActionAt?: string | null
   approvalAction?: 'APPROVED' | 'REJECTED' | null
   approvalRejectionReason?: string | null
-  /** Approval-notification WhatsApp (creator) — status / error / when. */
-  approvalWhatsappStatus?: string | null
-  approvalWhatsappError?: string | null
-  approvalWhatsappSentAt?: string | null
-  /** Customer-opened WhatsApp (creator). */
-  openedWhatsappStatus?: string | null
-  openedWhatsappError?: string | null
-  openedWhatsappSentAt?: string | null
   /** Payment plan rollup — server-derived from installments. */
   paymentHasPlan?: boolean | null
   paymentTotalDue?: number | null
@@ -217,19 +209,13 @@ function mapQuote(q: ApiQuote): SavedQuote {
     lastOpenedAt: q.lastOpenedAt ?? null,
     openCount: q.openCount ?? null,
     parentQuoteId: q.parentQuoteId ?? null,
-    pendingWhatsappStatus: q.pendingWhatsappStatus ?? null,
-    pendingWhatsappTo: q.pendingWhatsappTo ?? null,
-    pendingWhatsappError: q.pendingWhatsappError ?? null,
-    pendingWhatsappSentAt: q.pendingWhatsappSentAt ?? null,
+    pendingEmailStatus: q.pendingEmailStatus ?? null,
+    pendingEmailTo: q.pendingEmailTo ?? null,
+    pendingEmailError: q.pendingEmailError ?? null,
+    pendingEmailSentAt: q.pendingEmailSentAt ?? null,
     approvalActionAt: q.approvalActionAt ?? null,
     approvalAction: q.approvalAction ?? null,
     approvalRejectionReason: q.approvalRejectionReason ?? null,
-    approvalWhatsappStatus: q.approvalWhatsappStatus ?? null,
-    approvalWhatsappError: q.approvalWhatsappError ?? null,
-    approvalWhatsappSentAt: q.approvalWhatsappSentAt ?? null,
-    openedWhatsappStatus: q.openedWhatsappStatus ?? null,
-    openedWhatsappError: q.openedWhatsappError ?? null,
-    openedWhatsappSentAt: q.openedWhatsappSentAt ?? null,
     paymentHasPlan: q.paymentHasPlan ?? null,
     paymentTotalDue: q.paymentTotalDue ?? null,
     paymentTotalPaid: q.paymentTotalPaid ?? null,
@@ -383,11 +369,9 @@ function mapSummary(q: ApiQuoteSummary): SavedQuote {
     client: null, clientId: null,
     customerStones: [], emkayStones: [], attachments: [],
     publicTokenExpiresAt: null, lastOpenedAt: null, openCount: null,
-    pendingWhatsappStatus: null, pendingWhatsappTo: null,
-    pendingWhatsappError: null, pendingWhatsappSentAt: null,
+    pendingEmailStatus: null, pendingEmailTo: null,
+    pendingEmailError: null, pendingEmailSentAt: null,
     approvalActionAt: null, approvalAction: null, approvalRejectionReason: null,
-    approvalWhatsappStatus: null, approvalWhatsappError: null, approvalWhatsappSentAt: null,
-    openedWhatsappStatus: null, openedWhatsappError: null, openedWhatsappSentAt: null,
     paymentHasPlan: null, paymentTotalDue: null, paymentTotalPaid: null,
     paymentTotalCount: null, paymentPaidCount: null, paymentFullyPaid: null,
   }
@@ -475,21 +459,6 @@ export const quotesService = {
     return mapQuote(data)
   },
 
-  /**
-   * Send the public share link of an APPROVED quote to its client via their
-   * preferred channel (SMS / WhatsApp). The send is recorded in the inbox.
-   * Returns the outcome so the UI can show success / failure inline.
-   */
-  async sendLinkToClient(id: string): Promise<{ ok: boolean; channel: string; status: string | null; error: string | null }> {
-    return api.post(`/api/quotes/${id}/send-link`, {})
-  },
-
-  /**
-   * Downloads the branded PDF for an authenticated user. Opens in a new
-   * tab — the customer-facing share-link PDF is a separate public endpoint
-   * (see publicQuoteService). We use raw fetch here because we need a Blob,
-   * not JSON, so the shared api client doesn't fit.
-   */
   async downloadPdf(id: string): Promise<void> {
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
     const token = localStorage.getItem('auth-token')
