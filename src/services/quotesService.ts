@@ -81,6 +81,10 @@ interface ApiQuote {
   createdBy: { id: number; name: string; email: string; avatar: string; bio?: string | null; photo?: string | null }
   createdAt: string
   status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULLY_PAID'
+  approvedBy?: { id: number; name: string; email: string; avatar: string } | null
+  approvedAt?: string | null
+  approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | 'PAYMENT' | null
+  approvedByLabel?: string | null
   metal: string
   ringLabor: string
   cadDesign: string
@@ -165,6 +169,11 @@ function mapQuote(q: ApiQuote): SavedQuote {
     createdByPhoto: q.createdBy?.photo ?? null,
     createdAt: q.createdAt,
     status: q.status.toLowerCase() as SavedQuote['status'],
+    approvedByName: q.approvedBy?.name ?? null,
+    approvedByAvatar: q.approvedBy?.avatar ?? null,
+    approvedAt: q.approvedAt ?? null,
+    approvedVia: q.approvedVia ?? null,
+    approvedByLabel: q.approvedByLabel ?? null,
     metal: q.metal as SavedQuote['metal'],
     ringLabor: q.ringLabor as SavedQuote['ringLabor'],
     cadDesign: q.cadDesign as SavedQuote['cadDesign'],

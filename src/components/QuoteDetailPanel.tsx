@@ -2,6 +2,7 @@ import {
   DIAMOND_TYPE_OPTIONS,
   JEWELRY_METAL_OPTIONS,
 } from '@/constants/config'
+import { ApprovedByCard } from '@/components/ApprovedByCard'
 import { CopyShareLinkButton } from '@/components/CopyShareLinkButton'
 import { useQuoteConfig } from '@/hooks/useQuoteConfig'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -648,6 +649,8 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             </div>
           </div>
         </div>
+
+        <ApprovedByCard quote={quote} />
 
         {quote.clientName && (
           <div className="rounded-2xl bg-slate-50 px-4 py-3">

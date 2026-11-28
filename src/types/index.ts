@@ -201,6 +201,15 @@ export interface SavedQuote {
   createdByPhoto?: string | null
   createdAt: string
   status: QuoteStatus
+  /** Who approved it, and how. All null until the quote is approved.
+   *  `approvedByName` is null on the paths with no signed-in approver (the
+   *  emailed link, a Stripe payment) — `approvedByLabel` is always filled in
+   *  once approved, so render that and treat the name as an enrichment. */
+  approvedByName?: string | null
+  approvedByAvatar?: string | null
+  approvedAt?: string | null
+  approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | 'PAYMENT' | null
+  approvedByLabel?: string | null
   metal: JewelryMetalOption
   metalRows?: QuoteMetal[] | null
   ringLabor: string

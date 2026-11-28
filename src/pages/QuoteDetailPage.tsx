@@ -1,3 +1,4 @@
+import { ApprovedByCard } from '@/components/ApprovedByCard'
 import { DIAMOND_TYPE_OPTIONS, JEWELRY_METAL_OPTIONS } from '@/constants/config'
 import {
   Avatar,
@@ -1106,6 +1107,8 @@ export default function QuoteDetailPage() {
               </div>
             </Card>
           </div>
+
+          <ApprovedByCard quote={quote} />
 
           {/* Admin actions */}
           {showAdminActions && (
