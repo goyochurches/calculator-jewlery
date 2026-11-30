@@ -1,7 +1,7 @@
-import { ApprovedByCard } from '@/components/ApprovedByCard'
+import { ApprovedByCard, ApprovedByInline } from '@/components/ApprovedByCard'
+import { Avatar } from '@/components/Avatar'
 import { DIAMOND_TYPE_OPTIONS, JEWELRY_METAL_OPTIONS } from '@/constants/config'
 import {
-  Avatar,
   formatExpiration,
   formatLastOpened,
   LineItem,
@@ -1069,12 +1069,8 @@ export default function QuoteDetailPage() {
             <Card className="p-4">
               <SectionLabel>Created by</SectionLabel>
               <div className="mt-1 flex items-center gap-2">
-                {quote.createdByPhoto ? (
-                  <img src={quote.createdByPhoto} alt={quote.createdBy}
-                    className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
-                ) : (
-                  <Avatar name={quote.createdBy} />
-                )}
+                <Avatar name={quote.createdBy} photo={quote.createdByPhoto}
+                  avatar={quote.createdByAvatar} />
                 <p className="text-sm font-semibold text-slate-900">{quote.createdBy}</p>
               </div>
               {quote.createdVia && (
@@ -1089,6 +1085,7 @@ export default function QuoteDetailPage() {
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[visibleStatus]}`}>
                   {STATUS_LABELS[visibleStatus]}
                 </span>
+                <ApprovedByInline quote={quote} />
               </div>
             </Card>
           </div>

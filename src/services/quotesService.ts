@@ -84,7 +84,7 @@ interface ApiQuote {
    *  the backend refuses to overwrite it. Null on anything older than V104. */
   createdVia?: 'BUILDER' | 'WIZARD' | null
   status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULLY_PAID'
-  approvedBy?: { id: number; name: string; email: string; avatar: string } | null
+  approvedBy?: { id: number; name: string; email: string; avatar: string; photo: string | null } | null
   approvedAt?: string | null
   approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | 'PAYMENT' | null
   approvedByLabel?: string | null
@@ -167,6 +167,7 @@ function mapQuote(q: ApiQuote): SavedQuote {
     status: q.status.toLowerCase() as SavedQuote['status'],
     approvedByName: q.approvedBy?.name ?? null,
     approvedByAvatar: q.approvedBy?.avatar ?? null,
+    approvedByPhoto: q.approvedBy?.photo ?? null,
     approvedAt: q.approvedAt ?? null,
     approvedVia: q.approvedVia ?? null,
     approvedByLabel: q.approvedByLabel ?? null,

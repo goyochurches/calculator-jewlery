@@ -209,7 +209,10 @@ export interface SavedQuote {
    *  emailed link, a Stripe payment) — `approvedByLabel` is always filled in
    *  once approved, so render that and treat the name as an enrichment. */
   approvedByName?: string | null
+  /** The short profile string (not a URL) — see the Avatar component. */
   approvedByAvatar?: string | null
+  /** The uploaded photo URL, when the approver has one. */
+  approvedByPhoto?: string | null
   approvedAt?: string | null
   approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | 'PAYMENT' | null
   approvedByLabel?: string | null

@@ -1,4 +1,5 @@
 import type { SavedQuote } from '@/types'
+import { Avatar } from '@/components/Avatar'
 import { formatDateTime } from '@/lib/formatDate'
 import { Check, CreditCard, Link2, ShieldCheck } from 'lucide-react'
 
@@ -13,24 +14,64 @@ const VIA = {
   PAYMENT:       { label: 'Automatic · payment landed', Icon: CreditCard },
 } as const
 
-type Props = { quote: Pick<SavedQuote,
-  'status' | 'approvedByName' | 'approvedByAvatar' | 'approvedAt' | 'approvedVia' | 'approvedByLabel'> }
+type ApprovalFields = Pick<SavedQuote,
+  'status' | 'approvedByName' | 'approvedByAvatar' | 'approvedByPhoto'
+  | 'approvedAt' | 'approvedVia' | 'approvedByLabel'>
+
+type Props = { quote: ApprovalFields }
+
+const APPROVED_STATES = ['approved', 'processing', 'fully_paid']
+
+/** Nothing recorded means nothing to show: quotes approved before this was
+ *  tracked have no attribution, and inventing one would be worse than none. */
+function hasApproval(q: ApprovalFields) {
+  return APPROVED_STATES.includes(q.status) && (q.approvedAt != null || q.approvedByLabel != null)
+}
+
+/** The display name. `approvedByName` is only set when a signed-in user did
+ *  it; the label is the reliable one, so it carries the display otherwise. */
+function whoApproved(q: ApprovalFields) {
+  return q.approvedByName ?? q.approvedByLabel ?? 'Unknown'
+}
 
 /**
- * Who approved a quote. Renders nothing unless the quote is approved AND
- * something was actually recorded — quotes approved before this was tracked
- * have no attribution, and inventing one would be worse than showing none.
+ * The face beside the name. Only a real signed-in approver gets an avatar —
+ * a link approval, a payment or a bulk label has no user behind it, and
+ * initialising those strings would produce nonsense like "B2" from
+ * "Bulk approval · …", so those keep the icon that says how it happened.
  */
+function ApprovalFace({ quote, tone, size }: {
+  quote: ApprovalFields
+  tone: 'emerald' | 'slate'
+  size?: string
+}) {
+  const Icon = (quote.approvedVia ? VIA[quote.approvedVia] : null)?.Icon ?? Check
+  if (quote.approvedByName) {
+    return (
+      <Avatar
+        name={quote.approvedByName}
+        photo={quote.approvedByPhoto}
+        avatar={quote.approvedByAvatar}
+        tone={tone}
+        {...(size ? { size } : {})}
+      />
+    )
+  }
+  return (
+    <span className={`${size ?? 'h-7 w-7'} flex shrink-0 items-center justify-center rounded-full ${
+      tone === 'emerald' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+    }`}>
+      <Icon className="h-3.5 w-3.5" aria-hidden />
+    </span>
+  )
+}
+
+/** Who approved a quote — the full card, under the Created by / Status pair. */
 export function ApprovedByCard({ quote }: Props) {
-  const approvedStates = ['approved', 'processing', 'fully_paid']
-  if (!approvedStates.includes(quote.status)) return null
-  if (!quote.approvedAt && !quote.approvedByLabel) return null
+  if (!hasApproval(quote)) return null
 
   const via = quote.approvedVia ? VIA[quote.approvedVia] : null
-  const Icon = via?.Icon ?? Check
-  // approvedByName is only set when a signed-in user did it; the label is the
-  // reliable one, so it carries the display when there's no name.
-  const who = quote.approvedByName ?? quote.approvedByLabel ?? 'Unknown'
+  const who = whoApproved(quote)
   const automatic = quote.approvedVia === 'AUTO_ADMIN' || quote.approvedVia === 'PAYMENT'
 
   return (
@@ -39,17 +80,7 @@ export function ApprovedByCard({ quote }: Props) {
         Approved by
       </p>
       <div className="mt-2 flex items-center gap-2">
-        {quote.approvedByAvatar ? (
-          <img
-            src={quote.approvedByAvatar}
-            alt=""
-            className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-emerald-200"
-          />
-        ) : (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <Icon className="h-3.5 w-3.5" aria-hidden />
-          </span>
-        )}
+        <ApprovalFace quote={quote} tone="emerald" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900" title={who}>
           {who}
         </p>
@@ -60,6 +91,25 @@ export function ApprovedByCard({ quote }: Props) {
         )}
         {via && quote.approvedAt && ' · '}
         {quote.approvedAt && formatDateTime(quote.approvedAt)}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * The same attribution, compressed to one line for the Status card — so the
+ * badge that says "Approved" also says by whom, without having to read
+ * further down the panel.
+ */
+export function ApprovedByInline({ quote }: Props) {
+  if (!hasApproval(quote)) return null
+  const who = whoApproved(quote)
+  return (
+    <div className="mt-2 flex items-center gap-1.5" title={who}>
+      <ApprovalFace quote={quote} tone="slate" size="h-6 w-6" />
+      <p className="min-w-0 truncate text-xs text-slate-600">
+        <span className="text-slate-400">by </span>
+        <span className="font-semibold text-slate-800">{who}</span>
       </p>
     </div>
   )

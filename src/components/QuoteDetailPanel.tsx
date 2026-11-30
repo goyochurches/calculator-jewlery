@@ -2,7 +2,8 @@ import {
   DIAMOND_TYPE_OPTIONS,
   JEWELRY_METAL_OPTIONS,
 } from '@/constants/config'
-import { ApprovedByCard } from '@/components/ApprovedByCard'
+import { ApprovedByCard, ApprovedByInline } from '@/components/ApprovedByCard'
+import { Avatar } from '@/components/Avatar'
 import { CopyShareLinkButton } from '@/components/CopyShareLinkButton'
 import { useQuoteConfig } from '@/hooks/useQuoteConfig'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -37,20 +38,6 @@ export const STATUS_LABELS: Record<QuoteStatus, string> = {
   processing: 'Processing',
   rejected: 'Rejected',
   fully_paid: 'Fully paid',
-}
-
-export function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
-
-export function Avatar({ name }: { name: string }) {
-  return (
-    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
-      {initials(name)}
-    </span>
-  )
 }
 
 export function LineItem({ label, value }: { label: string; value: string }) {
@@ -587,12 +574,8 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
           <div className="flex-1 rounded-2xl bg-slate-50 px-4 py-3">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Created by</p>
             <div className="mt-2 flex items-center gap-2">
-              {quote.createdByPhoto ? (
-                <img src={quote.createdByPhoto} alt={quote.createdBy}
-                  className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
-              ) : (
-                <Avatar name={quote.createdBy} />
-              )}
+              <Avatar name={quote.createdBy} photo={quote.createdByPhoto}
+                avatar={quote.createdByAvatar} />
               <p className="text-sm font-semibold text-slate-900">{quote.createdBy}</p>
             </div>
             {quote.createdVia && (
@@ -615,6 +598,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
                   </span>
                 )
               })()}
+              <ApprovedByInline quote={quote} />
             </div>
           </div>
         </div>
