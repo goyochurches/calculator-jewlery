@@ -2,7 +2,7 @@ import {
   DIAMOND_TYPE_OPTIONS,
   JEWELRY_METAL_OPTIONS,
 } from '@/constants/config'
-import { ApprovedByCard, ApprovedByInline } from '@/components/ApprovedByCard'
+import { ApprovedByCard } from '@/components/ApprovedByCard'
 import { Avatar } from '@/components/Avatar'
 import { CopyShareLinkButton } from '@/components/CopyShareLinkButton'
 import { useQuoteConfig } from '@/hooks/useQuoteConfig'
@@ -598,7 +598,6 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
                   </span>
                 )
               })()}
-              <ApprovedByInline quote={quote} />
             </div>
           </div>
         </div>

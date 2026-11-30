@@ -40,11 +40,7 @@ function whoApproved(q: ApprovalFields) {
  * initialising those strings would produce nonsense like "B2" from
  * "Bulk approval · …", so those keep the icon that says how it happened.
  */
-function ApprovalFace({ quote, tone, size }: {
-  quote: ApprovalFields
-  tone: 'emerald' | 'slate'
-  size?: string
-}) {
+function ApprovalFace({ quote }: Props) {
   const Icon = (quote.approvedVia ? VIA[quote.approvedVia] : null)?.Icon ?? Check
   if (quote.approvedByName) {
     return (
@@ -52,15 +48,12 @@ function ApprovalFace({ quote, tone, size }: {
         name={quote.approvedByName}
         photo={quote.approvedByPhoto}
         avatar={quote.approvedByAvatar}
-        tone={tone}
-        {...(size ? { size } : {})}
+        tone="emerald"
       />
     )
   }
   return (
-    <span className={`${size ?? 'h-7 w-7'} flex shrink-0 items-center justify-center rounded-full ${
-      tone === 'emerald' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
-    }`}>
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
       <Icon className="h-3.5 w-3.5" aria-hidden />
     </span>
   )
@@ -80,7 +73,7 @@ export function ApprovedByCard({ quote }: Props) {
         Approved by
       </p>
       <div className="mt-2 flex items-center gap-2">
-        <ApprovalFace quote={quote} tone="emerald" />
+        <ApprovalFace quote={quote} />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900" title={who}>
           {who}
         </p>
@@ -91,25 +84,6 @@ export function ApprovedByCard({ quote }: Props) {
         )}
         {via && quote.approvedAt && ' · '}
         {quote.approvedAt && formatDateTime(quote.approvedAt)}
-      </p>
-    </div>
-  )
-}
-
-/**
- * The same attribution, compressed to one line for the Status card — so the
- * badge that says "Approved" also says by whom, without having to read
- * further down the panel.
- */
-export function ApprovedByInline({ quote }: Props) {
-  if (!hasApproval(quote)) return null
-  const who = whoApproved(quote)
-  return (
-    <div className="mt-2 flex items-center gap-1.5" title={who}>
-      <ApprovalFace quote={quote} tone="slate" size="h-6 w-6" />
-      <p className="min-w-0 truncate text-xs text-slate-600">
-        <span className="text-slate-400">by </span>
-        <span className="font-semibold text-slate-800">{who}</span>
       </p>
     </div>
   )

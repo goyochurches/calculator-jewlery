@@ -1,4 +1,4 @@
-import { ApprovedByCard, ApprovedByInline } from '@/components/ApprovedByCard'
+import { ApprovedByCard } from '@/components/ApprovedByCard'
 import { Avatar } from '@/components/Avatar'
 import { DIAMOND_TYPE_OPTIONS, JEWELRY_METAL_OPTIONS } from '@/constants/config'
 import {
@@ -1085,7 +1085,6 @@ export default function QuoteDetailPage() {
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[visibleStatus]}`}>
                   {STATUS_LABELS[visibleStatus]}
                 </span>
-                <ApprovedByInline quote={quote} />
               </div>
             </Card>
           </div>
