@@ -107,6 +107,9 @@ interface QuoteDetailPanelProps {
    *  the viewer is an admin) a Delete button shows in the header. */
   onDelete?: (id: string) => Promise<void> | void
   isAdmin?: boolean
+  /** Whether this viewer may approve or reject. Admin covers delete and the
+   *  share-link refresh; approving is narrower — see lib/approvalAccess.ts. */
+  canApprove?: boolean
   /** Fires when the embedded PaymentPlanBlock detects a change that may
    *  have moved the parent quote's status (refund completed, payment
    *  received, plan saved). The host page wires this up to refetch its
@@ -162,7 +165,7 @@ export const ROLE_THEME: Record<StoneRole, { label: string; dot: string; ring: s
   MELEE: { label: 'Melee', dot: 'bg-emerald-500', ring: 'border-emerald-200', tint: 'bg-emerald-50/40', chip: 'bg-emerald-100 text-emerald-800' },
 }
 
-export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToken, onDelete, isAdmin = false, onPaymentChanged }: QuoteDetailPanelProps) {
+export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToken, onDelete, isAdmin = false, canApprove = false, onPaymentChanged }: QuoteDetailPanelProps) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { isEnabled } = useFeatures()
@@ -367,7 +370,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
     (acc, es: QuoteEmkayStone) => acc + Math.max(1, es.quantity ?? 1), 0,
   )
 
-  const showAdminActions = isAdmin
+  const showAdminActions = canApprove
     && onStatusChange
     && (quote.status === 'pending' || quote.status === 'approved' || quote.status === 'rejected')
 

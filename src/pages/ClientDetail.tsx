@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/context/AuthContext'
+import { useBrand } from '@/context/BrandContext'
+import { canApproveQuotes } from '@/lib/approvalAccess'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useInternalPreview } from '@/lib/internalPreview'
 import { canSeePayments } from '@/lib/paymentsAccess'
@@ -37,9 +39,11 @@ export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { settings } = useBrand()
   const { isEnabled } = useFeatures()
   const internalPreview = useInternalPreview()
   const isAdmin = user?.role === 'ADMIN'
+  const canApprove = canApproveQuotes(user, settings.approvalUserIds)
   const [client, setClient] = useState<Client | null>(null)
   const [quotes, setQuotes] = useState<SavedQuote[]>([])
   const [loading, setLoading] = useState(true)
@@ -268,6 +272,7 @@ export function ClientDetailPage() {
             <QuoteDetailPanel
               quote={selectedQuote}
               isAdmin={isAdmin}
+              canApprove={canApprove}
               onStatusChange={handleStatusChange}
               onRefreshToken={isAdmin ? handleRefreshToken : undefined}
               onClose={() => setSelectedId(null)}

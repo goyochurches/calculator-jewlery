@@ -21,6 +21,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useQuoteConfig } from '@/hooks/useQuoteConfig'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useAuth } from '@/context/AuthContext'
+import { useBrand } from '@/context/BrandContext'
+import { canApproveQuotes } from '@/lib/approvalAccess'
 import { canSeePayments } from '@/lib/paymentsAccess'
 import { displayStatusFor } from '@/lib/quoteStatusDisplay'
 import { computeCustomerPrice } from '@/lib/quotePricing'
@@ -107,10 +109,12 @@ export default function QuoteDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { settings } = useBrand()
   const { isEnabled } = useFeatures()
   const config = useQuoteConfig()
 
   const isAdmin = user?.role === 'ADMIN'
+  const canApprove = canApproveQuotes(user, settings.approvalUserIds)
   const canSeePayments_ = canSeePayments(user)
 
   const [quote, setQuote] = useState<SavedQuote | null>(null)
@@ -318,7 +322,7 @@ export default function QuoteDetailPage() {
   const emkayStoneQty = (quote.emkayStones ?? []).reduce(
     (acc, es) => acc + Math.max(1, es.quantity ?? 1), 0)
 
-  const showAdminActions = isAdmin && (
+  const showAdminActions = canApprove && (
     quote.status === 'pending' || quote.status === 'approved' || quote.status === 'rejected'
   )
   const visibleStatus = displayStatusFor(quote.status, user)

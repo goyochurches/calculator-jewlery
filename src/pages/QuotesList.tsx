@@ -2,6 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JEWELRY_METAL_OPTIONS } from '@/constants/config'
 import { useAuth } from '@/context/AuthContext'
+import { useBrand } from '@/context/BrandContext'
+import { canApproveQuotes } from '@/lib/approvalAccess'
 import { useFeatures } from '@/hooks/useFeatures'
 import { displayStatusFor } from '@/lib/quoteStatusDisplay'
 import { computeCustomerPrice } from '@/lib/quotePricing'
@@ -71,10 +73,12 @@ const DEFAULT_PAGE_SIZE = 10
 
 export function QuotesListPage() {
   const { user } = useAuth()
+  const { settings } = useBrand()
   const { isEnabled } = useFeatures()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const isAdmin = user?.role === 'ADMIN'
+  const canApprove = canApproveQuotes(user, settings.approvalUserIds)
   const canDelete = isAdmin && isEnabled('quote-delete')
 
   const [deleteTarget, setDeleteTarget] = useState<SavedQuote | null>(null)
@@ -245,7 +249,7 @@ export function QuotesListPage() {
   return (
     <div className="space-y-6">
       {/* Admin pending-review banner */}
-      {isAdmin && statusCounts.pending > 0 && (
+      {canApprove && statusCounts.pending > 0 && (
         <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
           <Bell className="h-5 w-5 shrink-0 text-amber-600" />
           <p className="text-sm font-semibold text-amber-800">
