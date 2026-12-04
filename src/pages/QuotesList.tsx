@@ -6,6 +6,7 @@ import { useBrand } from '@/context/BrandContext'
 import { canApproveQuotes } from '@/lib/approvalAccess'
 import { useFeatures } from '@/hooks/useFeatures'
 import { computeCustomerPrice } from '@/lib/quotePricing'
+import { DropdownPortal } from '@/components/DropdownPortal'
 import { formatDate } from '@/lib/formatDate'
 import { quotesService } from '@/services/quotesService'
 import type { QuoteStatus, SavedQuote } from '@/types'
@@ -895,12 +896,13 @@ function QuoteRow({
             <MoreHorizontal className="h-4 w-4" />
           </button>
           {actionsOpen && actionsPos && (
-            <div
-              ref={actionsMenuRef}
-              style={{ position: 'fixed', top: actionsPos.top, right: actionsPos.right }}
-              onClick={(e) => e.stopPropagation()}
-              className="z-[200] min-w-[164px] overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl"
-            >
+            <DropdownPortal>
+              <div
+                ref={actionsMenuRef}
+                style={{ position: 'fixed', top: actionsPos.top, right: actionsPos.right }}
+                onClick={(e) => e.stopPropagation()}
+                className="z-[200] min-w-[164px] overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl"
+              >
               {quote.publicToken && (
                 <button
                   type="button"
@@ -947,7 +949,8 @@ function QuoteRow({
                   </button>
                 </>
               )}
-            </div>
+              </div>
+            </DropdownPortal>
           )}
         </div>
       </td>

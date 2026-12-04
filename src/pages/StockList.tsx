@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { DropdownPortal } from '@/components/DropdownPortal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/context/AuthContext'
 import { useInternalPreview } from '@/lib/internalPreview'
@@ -483,6 +484,7 @@ function StockRow({
             <MoreHorizontal className="h-4 w-4" />
           </button>
           {actionsOpen && actionsPos && (
+            <DropdownPortal>
             <div ref={actionsMenuRef} style={{ position: 'fixed', top: actionsPos.top, right: actionsPos.right }}
               onClick={e => e.stopPropagation()}
               className="z-[200] min-w-[164px] overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
@@ -502,6 +504,7 @@ function StockRow({
                 </>
               )}
             </div>
+            </DropdownPortal>
           )}
         </div>
       </td>
