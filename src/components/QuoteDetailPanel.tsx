@@ -569,7 +569,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
 
         {/* Approval-email timeline — visible to admins so they can verify the
             approval flow worked, or diagnose why a notice never arrived. */}
-        <ApprovalNotificationsBlock quote={quote} />
+        <ApprovalNotificationsBlock quote={quote} canResend={isAdmin} />
 
         <PhotoDetail src={quote.photo} />
 
@@ -1345,7 +1345,32 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
  *   1. Approval link → Approvers  (a PENDING quote was created and emailed out)
  *   2. Decision via link           (an approver opened the link and chose)
  */
-export function ApprovalNotificationsBlock({ quote }: { quote: SavedQuote }) {
+export function ApprovalNotificationsBlock({ quote, canResend = false, onResent }: {
+  quote: SavedQuote
+  /** Admins only: shows the button that sends the notice again. */
+  canResend?: boolean
+  /** Called with the refreshed quote so the host can update its copy. */
+  onResent?: (quote: SavedQuote) => void
+}) {
+  const [resending, setResending] = useState(false)
+  const [resendError, setResendError] = useState<string | null>(null)
+  const [fresh, setFresh] = useState<SavedQuote | null>(null)
+  const q = fresh ?? quote
+
+  const resend = async () => {
+    setResending(true)
+    setResendError(null)
+    try {
+      const updated = await quotesService.resendApproval(quote.id)
+      setFresh(updated)
+      onResent?.(updated)
+    } catch (e) {
+      setResendError(e instanceof Error ? e.message : 'Could not resend the notice.')
+    } finally {
+      setResending(false)
+    }
+  }
+
   type Event = {
     key: string
     at: string | null
@@ -1355,32 +1380,32 @@ export function ApprovalNotificationsBlock({ quote }: { quote: SavedQuote }) {
   }
   const events: Event[] = []
 
-  if (quote.pendingEmailStatus != null || quote.pendingEmailTo != null || quote.pendingEmailError != null) {
+  if (q.pendingEmailStatus != null || q.pendingEmailTo != null || q.pendingEmailError != null) {
     events.push({
       key: 'pending',
-      at: quote.pendingEmailSentAt ?? null,
+      at: q.pendingEmailSentAt ?? null,
       seq: 1,
       row: <DeliveryRow
         title="Approval link → Approvers"
         subtitle="Emailed when the quote was saved as Pending."
-        sentAt={quote.pendingEmailSentAt ?? null}
-        to={quote.pendingEmailTo ?? null}
+        sentAt={q.pendingEmailSentAt ?? null}
+        to={q.pendingEmailTo ?? null}
         toLabel={null}
-        status={quote.pendingEmailStatus ?? null}
-        error={quote.pendingEmailError ?? null}
+        status={q.pendingEmailStatus ?? null}
+        error={q.pendingEmailError ?? null}
       />,
     })
   }
 
-  if (quote.approvalActionAt != null && quote.approvalAction != null) {
+  if (q.approvalActionAt != null && q.approvalAction != null) {
     events.push({
       key: 'admin-action',
-      at: quote.approvalActionAt,
+      at: q.approvalActionAt,
       seq: 2,
       row: <AdminActionRow
-        action={quote.approvalAction}
-        at={quote.approvalActionAt}
-        reason={quote.approvalRejectionReason ?? null}
+        action={q.approvalAction}
+        at={q.approvalActionAt}
+        reason={q.approvalRejectionReason ?? null}
       />,
     })
   }
@@ -1408,6 +1433,31 @@ export function ApprovalNotificationsBlock({ quote }: { quote: SavedQuote }) {
         </span>
       </div>
       {events.map((e) => <div key={e.key}>{e.row}</div>)}
+
+      {/* A send that failed — or one that was accepted and then bounced,
+          which no status can tell us — needs a way out that isn't creating
+          the quote again. Only while the quote is still waiting: resending a
+          link for a decided quote would invite a second decision. */}
+      {canResend && q.status === 'pending' && (
+        <div className="space-y-2 border-t border-slate-200 pt-3">
+          <button
+            type="button"
+            onClick={resend}
+            disabled={resending}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`} />
+            {resending ? 'Sending…' : 'Resend the approval notice'}
+          </button>
+          <p className="text-[11px] text-slate-500">
+            Emails the approvers again and retires any earlier link, so only the
+            new one can approve this quote.
+          </p>
+          {resendError && (
+            <p className="text-[11px] font-medium text-rose-700">{resendError}</p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -1465,6 +1515,11 @@ function DeliveryRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
 }) {
   const s = (status ?? '').toUpperCase()
   const isOk       = ['SENT', 'DELIVERED', 'READ'].includes(s)
+  // SENT means the mail server accepted the message, and nothing more. A
+  // mailbox that doesn't exist bounces minutes later, straight to the sending
+  // account — the app never hears about it. Saying "Delivered" here was a
+  // claim we can't back up, and it hid exactly that failure.
+  const isAccepted = s === 'SENT'
   const isQueued   = ['QUEUED', 'SENDING', 'ACCEPTED'].includes(s) && !isOk
   const isMissing  = s === 'NOT_CONFIGURED' || s === 'NO_RECIPIENT'
   // A true "error" is when the mail server returned a failure. NO_RECIPIENT
@@ -1482,7 +1537,8 @@ function DeliveryRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
   const Icon = isError || isMissing ? AlertTriangle : isOk ? Check : MessageCircle
   const iconTone = isError ? 'text-rose-600' : isOk ? 'text-emerald-600' : (isQueued || isMissing) ? 'text-amber-600' : 'text-slate-500'
 
-  const statusLabel = isOk      ? 'Delivered ✓'
+  const statusLabel = isAccepted ? 'Sent ✓'
+                    : isOk      ? 'Delivered ✓'
                     : isError   ? 'Failed ✗'
                     : isQueued  ? 'Queued / sending'
                     : s === 'NO_RECIPIENT'  ? 'Not sent — no recipient'
@@ -1533,6 +1589,15 @@ function DeliveryRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
             <p className="text-xs text-slate-700">
               <span className="text-slate-400">Sent: </span>
               <span className="font-mono">{formatDateTime(sentAt)}</span>
+            </p>
+          )}
+
+          {/* Said out loud, because the green badge otherwise reads as proof
+              the approver got it. */}
+          {isAccepted && (
+            <p className="text-[11px] text-slate-500">
+              Accepted by the mail server. A bounce — a wrong or closed address —
+              would arrive separately at the sending account, and isn't recorded here.
             </p>
           )}
 

@@ -454,6 +454,17 @@ export const quotesService = {
     await api.delete<void>(`/api/quotes/${id}`)
   },
 
+  /**
+   * Admin-only. Sends the approval notice again for a quote still waiting on a
+   * decision, retiring any earlier link so only the new email can approve it.
+   * Returns the quote, whose pendingEmail* fields carry what the mail server
+   * said about this attempt.
+   */
+  async resendApproval(id: string): Promise<SavedQuote> {
+    const data = await api.post<ApiQuote>(`/api/quotes/${id}/resend-approval`, {})
+    return mapQuote(data)
+  },
+
   /** Admin-only. Returns the quote with a fresh publicToken + expiration. */
   async refreshPublicToken(id: string): Promise<SavedQuote> {
     const data = await api.post<ApiQuote>(`/api/quotes/${id}/refresh-token`, {})

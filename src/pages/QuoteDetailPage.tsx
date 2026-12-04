@@ -1160,7 +1160,11 @@ export default function QuoteDetailPage() {
           )}
 
           {/* Approval notices */}
-          <ApprovalNotificationsBlock quote={quote} />
+          <ApprovalNotificationsBlock
+            quote={quote}
+            canResend={isAdmin}
+            onResent={(updated) => setQuote(updated)}
+          />
 
           {/* Payment plan */}
           {canSeePayments_ && isEnabled('payments') && quote.status !== 'rejected' && (
