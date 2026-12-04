@@ -2,8 +2,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
 import { useBrand } from '@/context/BrandContext'
 import { canAccess, type NavKey } from '@/constants/permissions'
-import { FEATURES, isFeatureKey } from '@/lib/featureFlags'
-import { canSeePayments } from '@/lib/paymentsAccess'
+import { isFeatureKey } from '@/lib/featureFlags'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useTourOnce } from '@/hooks/useTourOnce'
 import type { TourStep } from '@/lib/tour'
@@ -14,7 +13,6 @@ import {
   CircleDollarSign,
   Compass,
   Contact,
-  CreditCard,
   Diamond,
   FileText,
   LayoutDashboard,
@@ -41,9 +39,6 @@ const navItems: { to: string; label: string; icon: typeof LayoutDashboard; key: 
   { to: '/clients', label: 'Clients', icon: Contact, key: 'clients' },
   { to: '/gemstones', label: 'Gemstones', icon: Diamond, key: 'gemstones' },
   { to: '/users', label: 'Users', icon: Users, key: 'users' },
-  // Gated by the payments feature flag — drops out of the list entirely
-  // when disabled so the link doesn't show even to admins.
-  { to: '/payments', label: 'Payments', icon: CreditCard, key: 'payments', hidden: !FEATURES.payments },
   { to: '/reviews', label: 'Reviews', icon: Star, key: 'reviews' },
   { to: '/configuration', label: 'Configuration', icon: Settings, key: 'configuration' },
   { to: '/master-tables', label: 'Master Tables', icon: ClipboardList, key: 'master-tables' },
@@ -61,7 +56,6 @@ const navTourCopy: Partial<Record<NavKey, string>> = {
   clients: 'Your client list and each client\'s quote history.',
   gemstones: 'Reference prices for diamonds and gemstones.',
   users: 'Manage who has access, and what role they have.',
-  payments: 'Track payment plans and installment status.',
   reviews: 'Customer feedback and ratings.',
   configuration: 'Workspace settings — branding, API, preferences.',
   'master-tables': 'Reference data for metals, gemstones and price history.',
@@ -118,9 +112,6 @@ function SidebarContent({
     // Design is in the catalog (defaultOn: false) so it starts hidden for
     // everyone until toggled on from Configuration, same as Quote PDF.
     if (isFeatureKey(item.key) && !isEnabled(item.key)) return false
-    // Payments is gated on the specific shop-owner email, not on role.
-    // Hide the sidebar entry for anyone else, even other ADMIN accounts.
-    if (item.key === 'payments' && !canSeePayments(user)) return false
     return canAccess(user?.role, item.key)
   })
   const goToProfile = () => { onNavigate?.(); navigate('/profile') }

@@ -86,7 +86,7 @@ interface ApiQuote {
   status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULLY_PAID'
   approvedBy?: { id: number; name: string; email: string; avatar: string; photo: string | null } | null
   approvedAt?: string | null
-  approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | 'PAYMENT' | null
+  approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | null
   approvedByLabel?: string | null
   metal: string
   ringLabor: string
@@ -108,13 +108,11 @@ interface ApiQuote {
   customerPriceOverrideReason?: string | null
   internalNotes?: string | null
   customerNotes?: string | null
-  pieceDescription?: string | null
   photo?: string | null   // base64 o URL devuelta por el backend
   engraving?: boolean | null
   engravingFee?: number | null
   setterType?: string | null
   jewelryType?: string | null
-  applyTaxes?: boolean | null
   client?: Client | null
   metalRows?: ApiMetalRow[]
   stones?: ApiStone[]
@@ -143,13 +141,6 @@ interface ApiQuote {
   approvalActionAt?: string | null
   approvalAction?: 'APPROVED' | 'REJECTED' | null
   approvalRejectionReason?: string | null
-  /** Payment plan rollup — server-derived from installments. */
-  paymentHasPlan?: boolean | null
-  paymentTotalDue?: number | null
-  paymentTotalPaid?: number | null
-  paymentTotalCount?: number | null
-  paymentPaidCount?: number | null
-  paymentFullyPaid?: boolean | null
 }
 
 function mapQuote(q: ApiQuote): SavedQuote {
@@ -191,13 +182,11 @@ function mapQuote(q: ApiQuote): SavedQuote {
     customerPriceOverrideReason: q.customerPriceOverrideReason ?? null,
     internalNotes: q.internalNotes ?? null,
     customerNotes: q.customerNotes ?? null,
-    pieceDescription: q.pieceDescription ?? null,
     photo: q.photo ?? null,
     engraving: q.engraving ?? false,
     engravingFee: q.engravingFee ?? null,
     setterType: q.setterType ?? null,
     jewelryType: q.jewelryType ?? null,
-    applyTaxes: q.applyTaxes ?? false,
     client: q.client ?? null,
     clientId: q.client?.id ?? q.clientId ?? null,
     metalRows: (q.metalRows ?? []).map(mapMetalRow),
@@ -217,12 +206,6 @@ function mapQuote(q: ApiQuote): SavedQuote {
     approvalActionAt: q.approvalActionAt ?? null,
     approvalAction: q.approvalAction ?? null,
     approvalRejectionReason: q.approvalRejectionReason ?? null,
-    paymentHasPlan: q.paymentHasPlan ?? null,
-    paymentTotalDue: q.paymentTotalDue ?? null,
-    paymentTotalPaid: q.paymentTotalPaid ?? null,
-    paymentTotalCount: q.paymentTotalCount ?? null,
-    paymentPaidCount: q.paymentPaidCount ?? null,
-    paymentFullyPaid: q.paymentFullyPaid ?? null,
   }
 }
 
@@ -315,6 +298,7 @@ interface ApiQuoteSummary {
   clientName: string
   createdBy: { id: number; name: string; email: string; avatar: string; bio?: string | null; photo?: string | null }
   createdAt: string
+  createdVia?: 'BUILDER' | 'WIZARD' | null
   status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULLY_PAID'
   metal: string
   photo?: string | null
@@ -322,7 +306,6 @@ interface ApiQuoteSummary {
   markupMultiplier?: number | null
   discountPercent?: number | null
   customerPriceOverride?: number | null
-  applyTaxes?: boolean | null
   publicToken?: string | null
   parentQuoteId?: number | null
   stones?: Array<{ markupMultiplier?: number | null; contribution?: number | null }>
@@ -339,6 +322,7 @@ function mapSummary(q: ApiQuoteSummary): SavedQuote {
     createdByBio: q.createdBy?.bio ?? null,
     createdByPhoto: q.createdBy?.photo ?? null,
     createdAt: q.createdAt,
+    createdVia: q.createdVia ?? null,
     status: q.status.toLowerCase() as SavedQuote['status'],
     metal: q.metal as SavedQuote['metal'],
     photo: q.photo ?? null,
@@ -347,7 +331,6 @@ function mapSummary(q: ApiQuoteSummary): SavedQuote {
     discountPercent: q.discountPercent ?? null,
     customerPriceOverride: q.customerPriceOverride ?? null,
     customerPriceOverrideReason: null,
-    applyTaxes: q.applyTaxes ?? false,
     publicToken: q.publicToken ?? null,
     parentQuoteId: q.parentQuoteId ?? null,
     stones: (q.stones ?? []).map(s => ({
@@ -373,8 +356,6 @@ function mapSummary(q: ApiQuoteSummary): SavedQuote {
     pendingEmailStatus: null, pendingEmailTo: null,
     pendingEmailError: null, pendingEmailSentAt: null,
     approvalActionAt: null, approvalAction: null, approvalRejectionReason: null,
-    paymentHasPlan: null, paymentTotalDue: null, paymentTotalPaid: null,
-    paymentTotalCount: null, paymentPaidCount: null, paymentFullyPaid: null,
   }
 }
 
@@ -530,7 +511,7 @@ export const quotesService = {
 
   /**
    * Free-form Q&A over the shop's data (quotes, clients, metals/gemstones,
-   * payments, team, reviews), answered by Gemini/Groq. `history` is prior
+   * business figures, team, reviews), answered by Gemini/Groq. `history` is prior
    * turns in this open chat session (oldest first) so follow-ups resolve
    * correctly — pass [] for a one-shot question with no memory.
    */

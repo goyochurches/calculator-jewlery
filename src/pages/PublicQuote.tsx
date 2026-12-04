@@ -466,12 +466,7 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
     descSentences.push(`Made to size ${quote.fingerSize}.`)
   }
   const derivedPieceDescription = descSentences.join(' ')
-  // Prefer the description sent at creation time (built by the same logic
-  // in useQuoteBuilder from the exact fields the jeweler entered); fall
-  // back to deriving it here for quotes saved before this field existed.
-  const pieceDescription = quote.pieceDescription && quote.pieceDescription.trim() !== ''
-    ? quote.pieceDescription
-    : derivedPieceDescription
+  const pieceDescription = derivedPieceDescription
 
   const specs: { icon: React.ElementType; label: string; value: string }[] = [
     { icon: Gem,      label: 'Metal',          value: metal },
@@ -509,12 +504,10 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
     quote.clientName ? `Prepared for ${quote.clientName}` : null,
     '',
     `PRICE: ${fmtMoney(quote.total)} USD`,
-    quote.applyTaxes ? `  Subtotal: ${fmtMoney(quote.subtotal)}` : null,
-    quote.applyTaxes ? `  Sales tax (7.75%): ${fmtMoney(quote.taxAmount)}` : null,
-    !quote.applyTaxes ? `  + CA sales tax (7.75%): ${fmtMoney(estimatedTax)}` : null,
-    !quote.applyTaxes ? `  Estimated total with tax: ${fmtMoney(estimatedTotalWithTax)}` : null,
+    `  + CA sales tax (7.75%): ${fmtMoney(estimatedTax)}`,
+    `  Estimated total with tax: ${fmtMoney(estimatedTotalWithTax)}`,
     quote.discountPercent > 0 ? `  You save ${fmtMoney(quote.discountAmount)} (${quote.discountPercent}% off)` : null,
-    quote.applyTaxes ? 'Includes 7.75% sales tax' : 'Plus CA sales tax (7.75%)',
+    'Plus CA sales tax (7.75%)',
     '',
     'SPECIFICATIONS',
     ...specs.map(s => `• ${s.label}: ${s.value}`),
@@ -575,23 +568,14 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
                 You save ${quote.discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} · {quote.discountPercent}% off
               </p>
             )}
-            {quote.applyTaxes && (
-              <div className="mt-4 space-y-1 border-t border-white/15 pt-3 text-[12px] text-white/75">
-                <div className="flex justify-between"><span>Subtotal</span><span>${quote.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between"><span>Sales tax (7.75%)</span><span>+${quote.taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between font-semibold text-white/90"><span>Total</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-              </div>
-            )}
-            {!quote.applyTaxes && (
-              <div className="mt-4 space-y-1 border-t border-white/15 pt-3 text-[12px] text-white/75">
-                <div className="flex justify-between"><span>Price</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between"><span>CA sales tax (7.75%)</span><span>+${estimatedTax.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between font-semibold text-white/90"><span>Estimated total with tax</span><span>${estimatedTotalWithTax.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-              </div>
-            )}
+            <div className="mt-4 space-y-1 border-t border-white/15 pt-3 text-[12px] text-white/75">
+              <div className="flex justify-between"><span>Price</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+              <div className="flex justify-between"><span>CA sales tax (7.75%)</span><span>+${estimatedTax.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+              <div className="flex justify-between font-semibold text-white/90"><span>Estimated total with tax</span><span>${estimatedTotalWithTax.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+            </div>
             <div className="mx-auto mt-3 h-px w-16 bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" />
             <p className="mt-3 text-[11px] uppercase tracking-[0.28em] text-white/55">
-              {quote.applyTaxes ? 'Includes 7.75% sales tax' : 'Plus CA sales tax (7.75%)'} · USD
+              Plus CA sales tax (7.75%) · USD
             </p>
           </div>
 

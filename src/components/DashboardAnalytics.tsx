@@ -3,16 +3,21 @@ import { useFeatures } from '@/hooks/useFeatures'
 import { useDashboardAnalytics } from '@/hooks/useDashboardAnalytics'
 import { reviewsService, type GoogleReviews } from '@/services/reviewsService'
 import {
-  AlertTriangle, BanknoteIcon, RotateCcw, Star, Users, Wallet,
+  AlertTriangle, CalendarRange, Gem, Hand, Star, TrendingUp, Users,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-const money = (n: number) =>
-  `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** Whole dollars — for the headline figures, where the cents are noise. */
+const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
+
+const MONTH_NOW = new Date().toLocaleDateString('en-US', { month: 'long' })
+const MONTH_PREV = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)
+  .toLocaleDateString('en-US', { month: 'long' })
 
 
-/** Analyst-grade KPIs: money collected vs outstanding/overdue, call activity,
- *  client channel split and Google rating. */
+/** The owner's figures: how much was quoted this month against last, what a
+ *  typical quote looks like, how often the price is set by hand, plus clients
+ *  and the Google rating. */
 export function DashboardAnalytics() {
   const { isEnabled } = useFeatures()
   // Shared with the greeting band above — one request for both (see the hook).
@@ -51,17 +56,41 @@ export function DashboardAnalytics() {
     <section className="space-y-4">
       <p className="sj-eyebrow">Business analytics</p>
 
-      {/* ── Money ── gated by the payments feature flag */}
-      {isEnabled('payments') && (
-        <div className="sj-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi icon={<Wallet className="h-4 w-4" />} tone="emerald" label="Collected" value={money(a.collected)}
-            hint={a.processing > 0 ? `${money(a.processing)} processing (ACH)` : undefined} />
-          <Kpi icon={<BanknoteIcon className="h-4 w-4" />} tone="amber" label="Outstanding" value={money(a.outstanding)} />
-          <Kpi icon={<AlertTriangle className="h-4 w-4" />} tone="rose" label="Overdue" value={money(a.overdue)}
-            hint={`${a.overdueCount} installment${a.overdueCount === 1 ? '' : 's'} past due`} />
-          <Kpi icon={<RotateCcw className="h-4 w-4" />} tone="violet" label="Refunded" value={money(a.refunded)} />
-        </div>
-      )}
+      {/* ── Quoted value: this month against last ── */}
+      <div className="sj-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi
+          icon={<TrendingUp className="h-4 w-4" />}
+          tone="emerald"
+          label={`Quoted · ${MONTH_NOW}`}
+          value={dollars(a.monthQuoted)}
+          hint={`${a.monthCount} quote${a.monthCount === 1 ? '' : 's'} so far`}
+          delta={a.monthChangePercent}
+          deltaLabel={`vs ${MONTH_PREV}`}
+        />
+        <Kpi
+          icon={<CalendarRange className="h-4 w-4" />}
+          tone="sky"
+          label={`Quoted · ${MONTH_PREV}`}
+          value={dollars(a.prevMonthQuoted)}
+          hint={`${a.prevMonthCount} quote${a.prevMonthCount === 1 ? '' : 's'} · ${dollars(a.yearQuoted)} this year`}
+        />
+        <Kpi
+          icon={<Gem className="h-4 w-4" />}
+          tone="violet"
+          label="Average quote"
+          value={dollars(a.avgTicket)}
+          hint={`Biggest ever ${dollars(a.maxTicket)} · markup ${a.avgMarkup.toFixed(2)}x`}
+        />
+        <Kpi
+          icon={<Hand className="h-4 w-4" />}
+          tone="amber"
+          label="Price set by hand"
+          value={a.quotesTotal > 0 ? `${Math.round((a.overrideCount / a.quotesTotal) * 100)}%` : '—'}
+          hint={a.overrideCount > 0
+            ? `${a.overrideCount} of ${a.quotesTotal} quotes, at ${a.avgOverrideMultiple.toFixed(2)}x the calculated total`
+            : 'Every price came from the calculator'}
+        />
+      </div>
 
       {/* ── Clients · reviews ── (per-flag) */}
       {(() => {
@@ -98,12 +127,16 @@ const TONES: Record<string, { tile: string; rail: string }> = {
   sky: { tile: 'bg-sky-50 text-sky-600', rail: 'bg-sky-400' },
 }
 
-function Kpi({ icon, tone, label, value, hint }: {
+function Kpi({ icon, tone, label, value, hint, delta, deltaLabel }: {
   icon: React.ReactNode
   tone: keyof typeof TONES | string
   label: string
   value: string
   hint?: string
+  /** Signed percent change. Null when there is nothing to compare against,
+   *  which is why it reads "no comparison" rather than 0%. */
+  delta?: number | null
+  deltaLabel?: string
 }) {
   const t = TONES[tone] ?? TONES.sky
   return (
@@ -114,7 +147,16 @@ function Kpi({ icon, tone, label, value, hint }: {
           <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${t.tile}`}>{icon}</span>
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">{label}</p>
         </div>
-        <p className="sj-figure mt-2.5 text-[26px] font-semibold leading-none text-slate-950">{value}</p>
+        <div className="mt-2.5 flex items-baseline gap-2">
+          <p className="sj-figure text-[26px] font-semibold leading-none text-slate-950">{value}</p>
+          {delta !== undefined && (
+            delta === null
+              ? <span className="text-xs text-slate-400">no comparison</span>
+              : <span className={`text-xs font-semibold ${delta >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  {delta >= 0 ? '+' : ''}{Math.round(delta)}% {deltaLabel}
+                </span>
+          )}
+        </div>
         {hint && <p className="mt-1.5 text-xs text-slate-500">{hint}</p>}
       </CardContent>
     </Card>

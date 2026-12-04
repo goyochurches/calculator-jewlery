@@ -55,7 +55,7 @@ const QUOTE_BUILDER_TOUR_STEPS: TourStep[] = [
     element: '#tour-qb-total',
     popover: {
       title: 'Estimated total',
-      description: 'The live price updates as you fill in the form — markup, taxes and discounts all show up here instantly.',
+      description: 'The live price updates as you fill in the form — markup and discounts show up here instantly.',
     },
   },
   {
@@ -216,9 +216,6 @@ export function QuoteBuilderPage() {
   const [engravingBounds, setEngravingBounds] = useState<{ min: number; max: number; step: number; default: number }>(
     { ...ENGRAVING_SLIDER_DEFAULTS },
   )
-  // Optional 7.75% sales tax. When ON, the customer-facing total adds the
-  // tax and the PDF / share link surface it as a separate line.
-  const [applyTaxes, setApplyTaxes] = useState(false)
   // Retail markup applied on top of cost when showing the customer-facing
   // price. Stored as a string so the user can type "2.5" or "2." without the
   // input collapsing. Parsed lazily in pricing/save.
@@ -504,7 +501,6 @@ export function QuoteBuilderPage() {
     setFingerSize(dup.fingerSize ?? 7)
     setExtraCosts(dup.extraCosts ?? 0)
     setEngravingFee(dup.engravingFee ?? (dup.engraving ? HAND_ENGRAVING_FEE : 0))
-    setApplyTaxes(!!dup.applyTaxes)
     setPhoto(dup.photo ?? null)
     setMarkupText(String(dup.markupMultiplier ?? DEFAULT_MARKUP))
     setDiscountText(dup.discountPercent && dup.discountPercent > 0 ? String(dup.discountPercent) : '')
@@ -1611,7 +1607,7 @@ export function QuoteBuilderPage() {
 
     // In RN mode the material / labor / setting / diamond figures come from the
     // resolved RN model instead of the manual inputs; engraving and extra costs
-    // still apply on top, and the rest of the pipeline (markup/discount/tax) is
+    // still apply on top, and the rest of the pipeline (markup/discount) is
     // untouched.
     const eff = rnMode && rn
       ? {
@@ -1719,13 +1715,9 @@ export function QuoteBuilderPage() {
   const customerPriceBeforeDiscount = genericPool * parsedMarkup + customMainMarkedUp
   const discountAmount = customerPriceBeforeDiscount * (parsedDiscount / 100)
   const customerPriceAfterDiscount = customerPriceBeforeDiscount - discountAmount
-  // 7.75% sales tax — only when the seller toggled it on. Mirrors the
-  // backend SavedQuote.SALES_TAX_RATE constant.
-  const SALES_TAX_RATE = 0.0775
-  const taxAmount = applyTaxes ? customerPriceAfterDiscount * SALES_TAX_RATE : 0
-  const computedCustomerPrice = customerPriceAfterDiscount + taxAmount
+  const computedCustomerPrice = customerPriceAfterDiscount
   // Manual override short-circuits the entire pipeline — what the user
-  // typed IS the final customer-facing price. Discount and tax are surfaced
+  // typed IS the final customer-facing price. Discount is surfaced
   // as zero so the breakdown card doesn't double-count them.
   const parsedOverride = (() => {
     const t = customerPriceOverrideText.trim()
@@ -1736,7 +1728,7 @@ export function QuoteBuilderPage() {
   const customerPrice = parsedOverride != null ? parsedOverride : computedCustomerPrice
 
   // If the active override came from "Round" and the live computed price has
-  // since moved (metal weight, stones, markup, discount, taxes, anything),
+  // since moved (metal weight, stones, markup, discount, anything),
   // the rounded number is now stale — drop the override so the total goes
   // back to tracking the quote live. A deliberate manual override (typed by
   // hand) is left alone; only rounding auto-invalidates.
@@ -1898,7 +1890,6 @@ export function QuoteBuilderPage() {
         photo: photo ?? undefined,
         engraving: engravingFee > 0,
         engravingFee,
-        applyTaxes,
         setterType: rnMode ? '' : (firstStone?.setterType ?? ''),
         jewelryType,
         stones: rnMode ? (rnStones ?? []) : stones.map((s, idx) => {
@@ -1992,7 +1983,6 @@ export function QuoteBuilderPage() {
       setFingerSize(0)
       setExtraCosts(0)
       setEngravingFee(engravingBounds.default)
-      setApplyTaxes(false)
       setMarkupText(String(DEFAULT_MARKUP))
       setDiscountText('')
       setCustomerPriceOverrideText('')
@@ -2512,7 +2502,7 @@ export function QuoteBuilderPage() {
               </div>
               <p className="text-sm text-slate-500">
                 {rnMode
-                  ? 'Engraving, tax, extra costs, markup and discount.'
+                  ? 'Engraving, extra costs, markup and discount.'
                   : 'Metal, weight, ring dimensions, CAD complexity and jeweler\'s time.'}
               </p>
             </CardHeader>
@@ -2680,29 +2670,6 @@ export function QuoteBuilderPage() {
                   <span>Drag to set the engraving fee · $0 = none</span>
                   <span>${engravingBounds.max.toLocaleString('en-US')}</span>
                 </div>
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <label className="text-sm font-semibold text-slate-900">
-                  Sales tax (7.75%)
-                  <span className="ml-2 text-xs font-normal text-slate-500">applied on top of the customer total</span>
-                </label>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={applyTaxes}
-                  onClick={() => setApplyTaxes(!applyTaxes)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm font-medium transition ${
-                    applyTaxes
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <span>{applyTaxes ? 'Including 7.75% sales tax' : 'No sales tax'}</span>
-                  <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${applyTaxes ? 'bg-emerald-500' : 'bg-slate-300'}`}>
-                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${applyTaxes ? 'translate-x-4' : 'translate-x-0.5'}`} />
-                  </span>
-                </button>
               </div>
 
               <div className="space-y-2 md:col-span-2">
@@ -3407,8 +3374,8 @@ export function QuoteBuilderPage() {
                 </p>
                 <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-amber-200/90">
                   {parsedOverride != null
-                    ? 'Custom total — markup/discount/tax bypassed'
-                    : `Via share link · ${parsedMarkup}×${parsedDiscount > 0 ? `, −${parsedDiscount}%` : ''}${applyTaxes ? ', +7.75% tax' : ''}`}
+                    ? 'Custom total — markup/discount bypassed'
+                    : `Via share link · ${parsedMarkup}×${parsedDiscount > 0 ? `, −${parsedDiscount}%` : ''}`}
                 </p>
                 <div className="mt-3 flex items-baseline justify-between gap-3 rounded-xl bg-black/20 px-3 py-2">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Our cost</span>
@@ -3499,31 +3466,6 @@ export function QuoteBuilderPage() {
                     Discount −${discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} ({parsedDiscount}% off ${customerPriceBeforeDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })})
                   </p>
                 )}
-                {parsedOverride == null && (
-                <div className={`mt-2 rounded-xl border px-3 py-2 text-[11px] ${
-                  applyTaxes
-                    ? 'bg-emerald-500/15 border-emerald-300/40'
-                    : 'bg-white/5 border-white/15'
-                }`}>
-                  {applyTaxes ? (
-                    <>
-                      <div className="flex items-center justify-between text-emerald-200">
-                        <span className="font-bold uppercase tracking-wider">Sales tax 7.75% applied</span>
-                        <span className="font-bold tabular-nums">+${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between text-emerald-100/80">
-                        <span>Subtotal (before tax)</span>
-                        <span className="tabular-nums">${customerPriceAfterDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span className="font-semibold uppercase tracking-wider">Sales tax 7.75%</span>
-                      <span className="font-medium">Not applied</span>
-                    </div>
-                  )}
-                </div>
-                )}
                 <p className="mt-2 text-sm text-slate-300">
                   <span className="font-semibold text-white">{jewelryTypeLabel}</span> · {selectedMetalConfig.label} · {ringLaborLabel}
                 </p>
@@ -3593,7 +3535,7 @@ export function QuoteBuilderPage() {
                 })()}
                 <p className="px-1 text-[11px] text-slate-400">
                   Every line is multiplied by the selected <strong className="text-slate-600">{parsedMarkup}×</strong> markup — engraving included.
-                  {parsedDiscount > 0 || applyTaxes ? ' Discount/tax are applied to the customer total below.' : ''}
+                  {parsedDiscount > 0 ? ' The discount is applied to the customer total below.' : ''}
                 </p>
               </div>
             </CardContent>

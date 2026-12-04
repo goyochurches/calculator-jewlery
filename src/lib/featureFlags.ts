@@ -1,25 +1,3 @@
-/**
- * Frontend feature flags. Read from Vite env vars at build time; toggle
- * in `.env.local` (or in Vercel / Render env vars for prod) and rebuild.
- *
- * To turn the payments feature back off without touching code:
- *   VITE_FEATURE_PAYMENTS=false  → rebuild → all payments UI is hidden.
- *
- * Backend keeps the @PreAuthorize ADMIN check regardless, so a user that
- * spoofs `localStorage` flags can't reach the endpoints anyway.
- */
-function readBool(value: string | undefined, fallback: boolean): boolean {
-  if (value === undefined) return fallback
-  return value === 'true' || value === '1'
-}
-
-export const FEATURES = {
-  /** Payment plans + Stripe checkout. Default ON; flip to false to hide
-   *  the Payments tab, the PaymentPlanBlock inside the quote detail, and
-   *  every related route. */
-  payments: readBool(import.meta.env.VITE_FEATURE_PAYMENTS, true),
-} as const
-
 // ── Runtime feature flags ───────────────────────────────────────────────────
 // Unlike the build-time FEATURES above, these are toggled at runtime from the
 // Configuration page and persisted in the backend company settings (the
@@ -37,7 +15,6 @@ export type FeatureKey =
   | 'clients'
   | 'gemstones'
   | 'users'
-  | 'payments'
   | 'reviews'
   | 'master-tables'
   // In-page features — finer-grained controls inside individual pages.
@@ -63,7 +40,6 @@ export const FEATURE_CATALOG: FeatureDef[] = [
   { key: 'clients',       group: 'modules', label: 'Clients',       description: 'Client directory.' },
   { key: 'gemstones',     group: 'modules', label: 'Gemstones',     description: 'Gemstone catalog.' },
   { key: 'users',         group: 'modules', label: 'Users',         description: 'Team members & roles.' },
-  { key: 'payments',      group: 'modules', label: 'Payments',      description: 'Payments page + the payment plan block inside quotes.', defaultOn: false },
   { key: 'reviews',       group: 'modules', label: 'Reviews',       description: 'Google reviews page.' },
   { key: 'master-tables', group: 'modules', label: 'Master Tables', description: 'Pricing master tables.' },
   { key: 'quote-delete',    group: 'features', label: 'Delete quotes',   description: 'Show the Delete button in the quote detail (admin only).' },
@@ -82,7 +58,7 @@ export function isFeatureKey(key: string): key is FeatureKey {
 }
 
 /** Per-feature defaults used when nothing has been configured yet. Most
- *  features default ON; any with `defaultOn: false` (e.g. payments) start hidden. */
+ *  features default ON; any with `defaultOn: false` starts hidden. */
 export function defaultFeatureFlags(): FeatureFlags {
   return Object.fromEntries(FEATURE_CATALOG.map((f) => [f.key, f.defaultOn !== false])) as FeatureFlags
 }

@@ -23,13 +23,9 @@ import { ClientsPage } from '@/pages/Clients'
 import { ClientDetailPage } from '@/pages/ClientDetail'
 import { PublicQuotePage } from '@/pages/PublicQuote'
 import { ApprovalPage } from '@/pages/Approval'
-import { PaymentSuccessPage } from '@/pages/PaymentSuccess'
-import { PaymentCancelPage } from '@/pages/PaymentCancel'
-import { PaymentsPage } from '@/pages/Payments'
 import { MarketPricesPage } from '@/pages/MarketPrices'
-import { FEATURES, isFeatureKey } from '@/lib/featureFlags'
+import { isFeatureKey } from '@/lib/featureFlags'
 import { useFeatures } from '@/hooks/useFeatures'
-import { canSeePayments } from '@/lib/paymentsAccess'
 import Login from '@/pages/Login'
 import SetupPassword from '@/pages/SetupPassword'
 import { canAccess, defaultRouteFor, type NavKey } from '@/constants/permissions'
@@ -48,17 +44,6 @@ function RequirePermission({ permission }: { permission: NavKey }) {
   // Redirect to /profile (never feature-gated) so we can't loop on a default
   // route that is itself disabled.
   if (isFeatureKey(permission) && !isEnabled(permission)) return <Navigate to="/profile" replace />
-  return <Outlet />
-}
-
-/** Stricter gate just for the payments route — uses the email-based
- *  canSeePayments check so even another ADMIN user can't reach the page
- *  by typing the URL directly. */
-function RequirePaymentsAccess() {
-  const { user } = useAuth()
-  const { isEnabled } = useFeatures()
-  if (!canSeePayments(user)) return <Navigate to={defaultRouteFor(user?.role)} replace />
-  if (!isEnabled('payments')) return <Navigate to="/profile" replace />
   return <Outlet />
 }
 
@@ -85,8 +70,6 @@ export default function App() {
             {/* Public approval page reached from the emailed link sent to
                 the admin when a quote is saved as PENDING. */}
             <Route path="/approve/:token" element={<ApprovalPage />} />
-            <Route path="/payment-success" element={<PaymentSuccessPage />} />
-            <Route path="/payment-cancel" element={<PaymentCancelPage />} />
             <Route element={<PrivateRoutes />}>
               <Route element={<MainLayout />}>
                 <Route path="/" element={<HomeRedirect />} />
@@ -123,11 +106,6 @@ export default function App() {
                 <Route element={<RequirePermission permission="users" />}>
                   <Route path="/users" element={<UsersPage />} />
                 </Route>
-                {FEATURES.payments && (
-                  <Route element={<RequirePaymentsAccess />}>
-                    <Route path="/payments" element={<PaymentsPage />} />
-                  </Route>
-                )}
                 <Route element={<RequirePermission permission="reviews" />}>
                   <Route path="/reviews" element={<ReviewsPage />} />
                 </Route>

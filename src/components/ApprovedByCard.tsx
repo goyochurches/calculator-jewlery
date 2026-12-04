@@ -1,17 +1,16 @@
 import type { SavedQuote } from '@/types'
 import { Avatar } from '@/components/Avatar'
 import { formatDateTime } from '@/lib/formatDate'
-import { Check, CreditCard, Link2, ShieldCheck } from 'lucide-react'
+import { Check, Link2, ShieldCheck } from 'lucide-react'
 
 /** How the approval happened, in words a jeweler would use. The wording is
- *  deliberately explicit about the two cases where nobody clicked Approve —
- *  an admin's own quote and a payment — because those look identical to a
+ *  deliberately explicit about the case where nobody clicked Approve —
+ *  an admin's own quote — because that looks identical to a
  *  real approval if you only read the status badge. */
 const VIA = {
   IN_APP:        { label: 'Approved in the app',        Icon: Check },
   APPROVAL_LINK: { label: 'Approved from the link',     Icon: Link2 },
   AUTO_ADMIN:    { label: 'Automatic · own quote',      Icon: ShieldCheck },
-  PAYMENT:       { label: 'Automatic · payment landed', Icon: CreditCard },
 } as const
 
 type ApprovalFields = Pick<SavedQuote,
@@ -65,7 +64,7 @@ export function ApprovedByCard({ quote }: Props) {
 
   const via = quote.approvedVia ? VIA[quote.approvedVia] : null
   const who = whoApproved(quote)
-  const automatic = quote.approvedVia === 'AUTO_ADMIN' || quote.approvedVia === 'PAYMENT'
+  const automatic = quote.approvedVia === 'AUTO_ADMIN'
 
   return (
     <div className="rounded-2xl bg-emerald-50/70 px-4 py-3 ring-1 ring-emerald-100">

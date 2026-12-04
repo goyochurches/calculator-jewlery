@@ -5,7 +5,6 @@ import { useAuth } from '@/context/AuthContext'
 import { useBrand } from '@/context/BrandContext'
 import { canApproveQuotes } from '@/lib/approvalAccess'
 import { useFeatures } from '@/hooks/useFeatures'
-import { displayStatusFor } from '@/lib/quoteStatusDisplay'
 import { computeCustomerPrice } from '@/lib/quotePricing'
 import { formatDate } from '@/lib/formatDate'
 import { quotesService } from '@/services/quotesService'
@@ -20,18 +19,14 @@ const STATUS_STYLES: Record<QuoteStatus, string> = {
   draft: 'bg-slate-100 text-slate-600',
   pending: 'bg-amber-50 text-amber-700',
   approved: 'bg-emerald-50 text-emerald-700',
-  processing: 'bg-sky-50 text-sky-700',
   rejected: 'bg-rose-50 text-rose-700',
-  fully_paid: 'bg-emerald-100 text-emerald-800',
 }
 
 const STATUS_LABELS: Record<QuoteStatus, string> = {
   draft: 'Draft',
   pending: 'Pending',
   approved: 'Approved',
-  processing: 'Processing',
   rejected: 'Rejected',
-  fully_paid: 'Fully paid',
 }
 
 function initials(name: string) {
@@ -235,9 +230,7 @@ export function QuotesListPage() {
     draft:      counts.draft      ?? 0,
     pending:    counts.pending    ?? 0,
     approved:   counts.approved   ?? 0,
-    processing: counts.processing ?? 0,
     rejected:   counts.rejected   ?? 0,
-    fully_paid: counts.fully_paid ?? 0,
   }
 
   // Display range for the pagination bar (1-indexed)
@@ -399,7 +392,6 @@ export function QuotesListPage() {
                         expanded={expanded}
                         canToggle={childCount > 0}
                         onToggle={() => toggleGroup(group.parent.id)}
-                        viewerUser={user}
                         onDelete={canDelete ? () => setDeleteTarget(group.parent) : undefined}
                       />,
                     )
@@ -415,8 +407,7 @@ export function QuotesListPage() {
                             onSelect={() => navigate(`/quotes-list/${child.id}`)}
                             onDuplicate={() => handleDuplicate(child)}
                             duplicating={duplicatingId === child.id}
-                            viewerUser={user}
-                            revisionIndex={idx + 1}
+                                revisionIndex={idx + 1}
                             totalRevisions={group.children.length}
                             onDelete={canDelete ? () => setDeleteTarget(child) : undefined}
                           />,
@@ -630,7 +621,7 @@ function QuotesListSkeleton() {
  */
 function QuoteRow({
   quote, kind, isSelected, onSelect, onDuplicate, duplicating,
-  childCount, expanded, canToggle, onToggle, isLastChild, viewerUser,
+  childCount, expanded, canToggle, onToggle, isLastChild,
   revisionIndex, totalRevisions, onDelete,
 }: {
   quote: SavedQuote
@@ -648,7 +639,6 @@ function QuoteRow({
   isLastChild?: boolean
   /** Current viewer — drives status display normalisation so non-admin
    *  accounts see fully_paid rendered as approved. */
-  viewerUser: { email?: string } | null | undefined
   /** 1-based position of this revision within its parent group. Only set
    *  for child rows so the title cell can show a "Rev 2 of 3" badge. */
   revisionIndex?: number
@@ -659,7 +649,7 @@ function QuoteRow({
   const [actionsOpen, setActionsOpen] = useState(false)
   const [actionsPos, setActionsPos] = useState<{ top: number; right: number } | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
-  const madeInWizard = (quote.pieceDescription ?? '').trim() !== ''
+  const madeInWizard = quote.createdVia === 'WIZARD'
   const actionsBtnRef = useRef<HTMLButtonElement>(null)
   const actionsMenuRef = useRef<HTMLDivElement>(null)
 
@@ -785,17 +775,8 @@ function QuoteRow({
           <span className={`font-semibold ${isSelected ? 'text-white' : isChild ? 'text-slate-700' : 'text-slate-900'}`}>
             {quote.title}
           </span>
-          {/* Which builder made this quote. There is no field that records
-              it, so this leans on a side effect: the wizard's save path
-              (useQuoteBuilder.ts) always writes a pieceDescription and the
-              classic builder never does. That makes it a hint, not a fact —
-              it reads blank for anything quoted before pieceDescription
-              existed (2026-09-10), and it would quietly start calling
-              classic quotes "Wizard" if the classic builder ever began
-              writing one too. A real created_with column on the backend is
-              what would make it trustworthy. */}
           {madeInWizard && (
-            <span title="Created in the Quote wizard (beta). Inferred from the auto-generated piece description — quotes made before 2026-09-10 can't be told apart."
+            <span title="Built in the Quote wizard. Recorded on the quote itself; quotes saved before 2026-11-28 carry no origin."
               className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                 isSelected
                   ? 'bg-white/20 text-white ring-1 ring-white/40'
@@ -851,9 +832,8 @@ function QuoteRow({
       </td>
       <td className="px-6 py-4">
         {(() => {
-          // Display-mapped: hides fully_paid → approved for non-admins
           // even if the row data leaks the raw status.
-          const visible = displayStatusFor(quote.status, viewerUser)
+          const visible = quote.status
           return (
             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
               isSelected ? 'bg-white/15 text-white' : STATUS_STYLES[visible]

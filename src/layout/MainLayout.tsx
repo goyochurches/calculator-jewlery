@@ -68,10 +68,6 @@ const pageCopy: Record<string, { title: string; subtitle: string }> = {
     title: 'Reviews',
     subtitle: 'Customer feedback and ratings.',
   },
-  '/payments': {
-    title: 'Payments',
-    subtitle: 'Track payment plans and installment status.',
-  },
   '/profile': {
     title: 'My profile',
     subtitle: 'Update your name, photo and account settings.',

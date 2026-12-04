@@ -8,10 +8,6 @@ import { CopyShareLinkButton } from '@/components/CopyShareLinkButton'
 import { useQuoteConfig } from '@/hooks/useQuoteConfig'
 import { useFeatures } from '@/hooks/useFeatures'
 import type { QuoteCustomerStone, QuoteEmkayStone, QuoteStatus, QuoteStone, SavedQuote } from '@/types'
-import { PaymentPlanBlock } from '@/components/PaymentPlanBlock'
-import { useAuth } from '@/context/AuthContext'
-import { canSeePayments } from '@/lib/paymentsAccess'
-import { displayStatusFor } from '@/lib/quoteStatusDisplay'
 import { formatDate, formatDateTime } from '@/lib/formatDate'
 import { quotesService } from '@/services/quotesService'
 import { OpenQuoteButton } from '@/components/OpenQuoteButton'
@@ -26,18 +22,14 @@ export const STATUS_STYLES: Record<QuoteStatus, string> = {
   draft: 'bg-slate-100 text-slate-600',
   pending: 'bg-amber-50 text-amber-700',
   approved: 'bg-emerald-50 text-emerald-700',
-  processing: 'bg-sky-50 text-sky-700',
   rejected: 'bg-rose-50 text-rose-700',
-  fully_paid: 'bg-emerald-100 text-emerald-800',
 }
 
 export const STATUS_LABELS: Record<QuoteStatus, string> = {
   draft: 'Draft',
   pending: 'Pending',
   approved: 'Approved',
-  processing: 'Processing',
   rejected: 'Rejected',
-  fully_paid: 'Fully paid',
 }
 
 /** Where a quote was built. Always rendered, even when the answer is "we
@@ -125,12 +117,6 @@ interface QuoteDetailPanelProps {
   /** Whether this viewer may approve or reject. Admin covers delete and the
    *  share-link refresh; approving is narrower — see lib/approvalAccess.ts. */
   canApprove?: boolean
-  /** Fires when the embedded PaymentPlanBlock detects a change that may
-   *  have moved the parent quote's status (refund completed, payment
-   *  received, plan saved). The host page wires this up to refetch its
-   *  list so the cascade FULLY_PAID ↔ APPROVED becomes visible without
-   *  a manual reload. */
-  onPaymentChanged?: () => void
 }
 
 export function formatLastOpened(iso: string | null | undefined): string | null {
@@ -180,11 +166,9 @@ export const ROLE_THEME: Record<StoneRole, { label: string; dot: string; ring: s
   MELEE: { label: 'Melee', dot: 'bg-emerald-500', ring: 'border-emerald-200', tint: 'bg-emerald-50/40', chip: 'bg-emerald-100 text-emerald-800' },
 }
 
-export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToken, onDelete, isAdmin = false, canApprove = false, onPaymentChanged }: QuoteDetailPanelProps) {
+export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToken, onDelete, isAdmin = false, canApprove = false }: QuoteDetailPanelProps) {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const { isEnabled } = useFeatures()
-  const canSeePayments_ = canSeePayments(user)
   const [refreshing, setRefreshing] = useState(false)
   const [pdfLoading, setPdfLoading] = useState(false)
   // Delete confirmation flow — gated behind a two-button ConfirmDialog so a
@@ -255,13 +239,9 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
   const customerPriceBeforeDiscount = _genericPool * markup + _customMainMarkedUp
   const discountAmount = customerPriceBeforeDiscount * (discount / 100)
   const customerPriceAfterDiscount = customerPriceBeforeDiscount - discountAmount
-  // 7.75% sales tax applied on top when the seller toggled it on.
-  const SALES_TAX_RATE = 0.0775
-  const applyTaxes = !!quote.applyTaxes
-  const taxAmount = applyTaxes ? customerPriceAfterDiscount * SALES_TAX_RATE : 0
   const customerPrice = quote.customerPriceOverride != null
     ? quote.customerPriceOverride
-    : customerPriceAfterDiscount + taxAmount
+    : customerPriceAfterDiscount
   // Actual hand-engraving surcharge: the per-quote slider value (0–600). Legacy
   // quotes stored no fee, so fall back to the old flat $150 when engraving is on.
   const engravingFeeUsd = quote.engraving ? (quote.engravingFee ?? 150) : 0
@@ -413,7 +393,6 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-slate-900">{quote.title}</h2>
-            {canSeePayments_ && isEnabled('payments') && <PaymentSummaryBadge quote={quote} />}
           </div>
           <p className="mt-0.5 text-xs text-slate-400">
             Quote #{quote.id} · {quote.createdAt}
@@ -485,8 +464,8 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
                 ${customerPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </strong>
               {' '}via share link · {quote.customerPriceOverride != null
-                ? 'custom total (markup/discount/tax bypassed)'
-                : `markup ${markup}×${discount > 0 ? `, −${discount}%` : ''}${applyTaxes ? ', +7.75% tax' : ''}`}
+                ? 'custom total (markup/discount bypassed)'
+                : `markup ${markup}×${discount > 0 ? `, −${discount}%` : ''}`}
             </p>
           )}
           {quote.customerPriceOverride != null && (
@@ -501,33 +480,6 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
               Discount −${discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} ({discount}% off ${customerPriceBeforeDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })})
             </p>
-          )}
-          {/* Tax status block — always visible, shows ON or OFF so the
-              jeweler knows at a glance whether sales tax is applied. */}
-          {quote.customerPriceOverride == null && (
-          <div className={`mt-2 rounded-xl border px-3 py-2 text-[11px] ${
-            applyTaxes
-              ? 'bg-emerald-500/15 border-emerald-300/40'
-              : 'bg-white/5 border-white/15'
-          }`}>
-            {applyTaxes ? (
-              <>
-                <div className="flex items-center justify-between text-emerald-200">
-                  <span className="font-bold uppercase tracking-wider">Sales tax 7.75% applied</span>
-                  <span className="font-bold tabular-nums">+${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                </div>
-                <div className="mt-1 flex items-center justify-between text-emerald-100/80">
-                  <span>Subtotal (before tax)</span>
-                  <span className="tabular-nums">${customerPriceAfterDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center justify-between text-white/70">
-                <span className="font-semibold uppercase tracking-wider">Sales tax 7.75%</span>
-                <span className="font-medium">Not applied</span>
-              </div>
-            )}
-          </div>
           )}
         </div>
 
@@ -605,7 +557,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
                 // Belt-and-braces: even if a stale response leaks
                 // fully_paid to a non-admin, the helper normalises it
                 // to approved before the badge renders.
-                const visible = displayStatusFor(quote.status, user)
+                const visible = quote.status
                 return (
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[visible]}`}>
                     {STATUS_LABELS[visible]}
@@ -1294,17 +1246,11 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             {quote.extraCosts > 0 && (
               <LineItem label="Extra costs" value={`$${quote.extraCosts.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
             )}
-            {applyTaxes && (
-              <LineItem
-                label="Sales tax (7.75%) · added to customer total"
-                value={`$${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-              />
-            )}
           </div>
         </div>
 
         {/* Pricing & markup — always visible so the jeweler can see exactly how
-            the customer price was derived (markup, discount, tax, any manual
+            the customer price was derived (markup, discount, any manual
             override), even on quotes without a public share link where this
             used to be hidden. */}
         <div>
@@ -1313,7 +1259,6 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             <LineItem label="Our cost" value={`$${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
             <LineItem label="Markup multiplier" value={`${markup}×`} />
             <LineItem label="Discount" value={discount > 0 ? `−${discount}%` : 'None'} />
-            <LineItem label="Sales tax (7.75%)" value={applyTaxes ? 'Applied' : 'Not applied'} />
             {quote.customerPriceOverride != null && (
               <LineItem
                 label="Custom total override"
@@ -1324,25 +1269,12 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
           </div>
           {quote.customerPriceOverride != null && (
             <p className="mt-2 rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">
-              <strong>Custom total applied</strong> — markup, discount and tax are bypassed.
+              <strong>Custom total applied</strong> — markup and discount are bypassed.
               {quote.customerPriceOverrideReason ? <> Reason: {quote.customerPriceOverrideReason}</> : null}
             </p>
           )}
         </div>
 
-        {/* Payment plan — splits the customer-facing total into Stripe
-            checkout sessions the jeweler can copy and paste. Admin-only
-            and gated by the FEATURES.payments flag. Also hidden on
-            REJECTED quotes — the deal is dead, no payments to collect. */}
-        {canSeePayments_ && isEnabled('payments') && quote.status !== 'rejected' && (
-          <PaymentPlanBlock
-            quoteId={quote.id}
-            total={customerPrice}
-            clientPhone={quote.client?.phone ?? null}
-            quoteTitle={quote.title}
-            onPaymentChanged={onPaymentChanged}
-          />
-        )}
       </div>
     </div>
   )
@@ -1632,25 +1564,3 @@ function DeliveryRow({ title, subtitle, sentAt, to, toLabel, status, error }: {
   )
 }
 
-/** Compact pill near the quote title summarising payment progress.
- *  Renders nothing when there's no payment plan, a green "Paid" when
- *  fully collected, or an amber "Paid X/Y · $A of $B" while in progress. */
-function PaymentSummaryBadge({ quote }: { quote: SavedQuote }) {
-  if (!quote.paymentHasPlan) return null
-  const paidCount = quote.paymentPaidCount ?? 0
-  const totalCount = quote.paymentTotalCount ?? 0
-  const paid = quote.paymentTotalPaid ?? 0
-  const due = quote.paymentTotalDue ?? 0
-  if (quote.paymentFullyPaid) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
-        <Check className="h-3 w-3" /> Paid · ${paid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-      </span>
-    )
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
-      {paidCount}/{totalCount} paid · ${paid.toLocaleString('en-US', { minimumFractionDigits: 2 })} of ${due.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-    </span>
-  )
-}

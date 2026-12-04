@@ -1366,16 +1366,6 @@ function StepPricing({ qb }: { qb: QuoteBuilderState }) {
           </div>
         </div>
 
-        <div>
-          <label className={labelCls}>Sales tax (7.75%)</label>
-          <button type="button" role="switch" aria-checked={qb.applyTaxes} onClick={() => qb.setApplyTaxes(!qb.applyTaxes)}
-            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm font-medium transition ${qb.applyTaxes ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'}`}>
-            <span>{qb.applyTaxes ? 'Including 7.75% sales tax' : 'No sales tax'}</span>
-            <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${qb.applyTaxes ? 'bg-emerald-500' : 'bg-slate-300'}`}>
-              <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition ${qb.applyTaxes ? 'translate-x-4' : 'translate-x-0.5'}`} />
-            </span>
-          </button>
-        </div>
       </div>
     </SectionCard>
   )
@@ -1535,7 +1525,7 @@ function PriceSummary({ qb }: { qb: QuoteBuilderState }) {
           </div>
           <p className="mt-2 text-4xl font-semibold tracking-tight">{money(qb.customerPrice)}</p>
           <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-amber-200/90">
-            {qb.parsedOverride != null ? 'Custom total — markup/discount/tax bypassed' : `${qb.parsedMarkup}×${qb.parsedDiscount > 0 ? `, −${qb.parsedDiscount}%` : ''}${qb.applyTaxes ? ', +7.75% tax' : ''}`}
+            {qb.parsedOverride != null ? 'Custom total — markup/discount bypassed' : `${qb.parsedMarkup}×${qb.parsedDiscount > 0 ? `, −${qb.parsedDiscount}%` : ''}`}
           </p>
           <div className="mt-3 flex items-baseline justify-between rounded-xl bg-black/20 px-3 py-2">
             <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Our cost</span>
@@ -1620,7 +1610,7 @@ function PriceSummary({ qb }: { qb: QuoteBuilderState }) {
           ))}
           <p className="px-1 text-[11px] text-slate-400">
             Every line is multiplied by the selected <strong className="text-slate-600">{mk}×</strong> markup — engraving included.
-            {qb.parsedDiscount > 0 || qb.applyTaxes ? ' Discount/tax are applied to the customer total above.' : ''}
+            {qb.parsedDiscount > 0 ? ' The discount is applied to the customer total above.' : ''}
           </p>
         </div>
       </CardContent>

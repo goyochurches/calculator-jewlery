@@ -17,7 +17,6 @@ export type NavKey =
   | 'users'
   | 'configuration'
   | 'master-tables'
-  | 'payments'
   | 'reviews'
   | 'market-prices'
 
@@ -37,7 +36,6 @@ export const ROLE_PERMISSIONS: Record<Role, NavKey[]> = {
     'users',
     'configuration',
     'master-tables',
-    'payments',
     'reviews',
     'market-prices',
   ],

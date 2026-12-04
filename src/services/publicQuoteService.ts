@@ -45,9 +45,6 @@ export interface PublicQuote {
   /** Total after discount, BEFORE tax. */
   subtotal: number
   /** True when 7.75% sales tax is added on top. */
-  applyTaxes: boolean | null
-  taxRate: number
-  taxAmount: number
   metal: string
   /** Jewelry piece type (ring, rn, pendant, ...). When 'rn' the share link
    *  uses the ready-made RN layout and hides the bench-labor / CAD / ring-width
@@ -85,7 +82,6 @@ export interface PublicQuote {
    *  engraving, sizing — never price), sent by the frontend at creation
    *  time. Null on quotes saved before this field existed — the public
    *  page falls back to deriving it from `stones`. */
-  pieceDescription?: string | null
   photo: string | null
   companyName: string | null
   companyLogo: string | null

@@ -84,7 +84,7 @@ export type JewelryMetalOption =
   | 'gold-18k'
   | 'silver'
 
-export type QuoteStatus = 'draft' | 'pending' | 'approved' | 'processing' | 'rejected' | 'fully_paid'
+export type QuoteStatus = 'draft' | 'pending' | 'approved' | 'rejected'
 
 export type StoneRole = 'MAIN' | 'SIDE' | 'MELEE'
 
@@ -206,7 +206,7 @@ export interface SavedQuote {
   status: QuoteStatus
   /** Who approved it, and how. All null until the quote is approved.
    *  `approvedByName` is null on the paths with no signed-in approver (the
-   *  emailed link, a Stripe payment) — `approvedByLabel` is always filled in
+   *  emailed link) — `approvedByLabel` is always filled in
    *  once approved, so render that and treat the name as an enrichment. */
   approvedByName?: string | null
   /** The short profile string (not a URL) — see the Avatar component. */
@@ -214,7 +214,7 @@ export interface SavedQuote {
   /** The uploaded photo URL, when the approver has one. */
   approvedByPhoto?: string | null
   approvedAt?: string | null
-  approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | 'PAYMENT' | null
+  approvedVia?: 'IN_APP' | 'APPROVAL_LINK' | 'AUTO_ADMIN' | null
   approvedByLabel?: string | null
   metal: JewelryMetalOption
   metalRows?: QuoteMetal[] | null
@@ -258,7 +258,6 @@ export interface SavedQuote {
    *  engraving, sizing — never price), built by useQuoteBuilder from the
    *  saved payload and sent at creation time. Rendered as the "About this
    *  piece" paragraph on the public share link. */
-  pieceDescription?: string | null
   photo?: string | null
   engraving?: boolean | null
   /** Per-quote hand-engraving surcharge chosen via the builder slider (USD).
@@ -269,7 +268,6 @@ export interface SavedQuote {
   jewelryType?: string | null
   /** When true, adds 7.75% sales tax on top of the customer price. The
    *  PDF and share link show the tax as a separate line. Default false. */
-  applyTaxes?: boolean | null
   client?: Client | null
   clientId?: number | null
   publicToken?: string | null
@@ -292,14 +290,6 @@ export interface SavedQuote {
   /** Free-text reason given when rejecting via the emailed
    *  link. Surfaced in the detail panel so the creator knows why. */
   approvalRejectionReason?: string | null
-  /** Payment plan rollup — computed server-side from installments. Absent
-   *  (or hasPlan=false) when no plan has been set up. */
-  paymentHasPlan?: boolean | null
-  paymentTotalDue?: number | null
-  paymentTotalPaid?: number | null
-  paymentTotalCount?: number | null
-  paymentPaidCount?: number | null
-  paymentFullyPaid?: boolean | null
 }
 
 /** A single product from the live EMKAY Gemstones Catalog proxy — see
@@ -401,62 +391,6 @@ export interface CategoryMargin {
   avgCost: number
   avgRetail: number
   avgMarginPct: number
-}
-
-/** ── Shared inbox (WhatsApp + SMS) ───────────────────────────────────── */
-
-export type InboxChannel = 'WHATSAPP' | 'SMS'
-export type InboxDirection = 'INBOUND' | 'OUTBOUND'
-
-export interface InboxThread {
-  id: number
-  channel: InboxChannel
-  peerPhone: string
-  peerClientId: number | null
-  peerClientName: string | null
-  /** WhatsApp profile name for unlinked peers (no Client). Null otherwise. */
-  peerName: string | null
-  lastMessageAt: string
-  lastMessagePreview: string | null
-  lastMessageDirection: InboxDirection | null
-  /** Team member who sent the last outbound message; null otherwise. */
-  lastMessageSenderName: string | null
-  unreadCount: number
-}
-
-export interface InboxMessage {
-  id: number
-  threadId: number
-  direction: InboxDirection
-  channel: InboxChannel
-  fromNumber: string
-  toNumber: string
-  body: string | null
-  status: string | null
-  error: string | null
-  sentByUserName: string | null
-  createdAt: string
-}
-
-export interface InboxCapabilities {
-  canSendWhatsapp: boolean
-  canSendSms: boolean
-}
-
-export type InboxEventType = 'CALL' | 'PAYMENT' | 'REFUND'
-
-/** A non-message event (call / payment) shown inline in a contact's timeline. */
-export interface InboxEvent {
-  id: number
-  type: InboxEventType
-  peerPhone: string
-  direction: InboxDirection | null
-  /** CALL: completed/no-answer/busy/failed/canceled. PAYMENT: "paid". */
-  status: string | null
-  durationSeconds: number | null
-  amountCents: number | null
-  currency: string | null
-  createdAt: string
 }
 
 // ── Stock builder ───────────────────────────────────────────────────────

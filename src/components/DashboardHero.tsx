@@ -3,7 +3,6 @@ import { ArrowUpRight, Calculator, Contact, Sparkles } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useCountUp } from '@/hooks/useCountUp'
 import { useDashboardAnalytics } from '@/hooks/useDashboardAnalytics'
-import { useFeatures } from '@/hooks/useFeatures'
 import { useInView } from '@/hooks/useInView'
 
 const money = (n: number) =>
@@ -31,7 +30,6 @@ function greeting(hour: number): string {
 export function DashboardHero() {
   const { user } = useAuth()
   const { data } = useDashboardAnalytics()
-  const { isEnabled } = useFeatures()
   const [ref, seen] = useInView<HTMLElement>(0.2)
 
   const now = new Date()
@@ -46,23 +44,19 @@ export function DashboardHero() {
         )
       : 0
 
-  const collected = useCountUp(data?.collected ?? 0, seen && !!data, 1500)
-  const outstanding = useCountUp(data?.outstanding ?? 0, seen && !!data, 1700)
+  const quotedThisMonth = useCountUp(data?.monthQuoted ?? 0, seen && !!data, 1500)
   const rate = useCountUp(approvalRate, seen && !!data, 1300)
 
-  // Money figures only make sense where the payments module is on; elsewhere
-  // the band falls back to counts that every workspace has.
-  const stats = isEnabled('payments')
-    ? [
-        { label: 'Collected', value: data ? money(collected) : '—', tone: 'text-emerald-300' },
-        { label: 'Outstanding', value: data ? money(outstanding) : '—', tone: 'text-gold-200' },
-        { label: 'Approval rate', value: data ? `${Math.round(rate)}%` : '—', tone: 'text-white' },
-      ]
-    : [
-        { label: 'Approved quotes', value: data ? String(data.quotesApproved) : '—', tone: 'text-emerald-300' },
-        { label: 'Pending', value: data ? String(data.quotesPending) : '—', tone: 'text-gold-200' },
-        { label: 'Approval rate', value: data ? `${Math.round(rate)}%` : '—', tone: 'text-white' },
-      ]
+  const change = data?.monthChangePercent ?? null
+  const stats = [
+    { label: 'Quoted this month', value: data ? money(quotedThisMonth) : '—', tone: 'text-emerald-300' },
+    {
+      label: 'vs last month',
+      value: !data ? '—' : change === null ? 'first month' : `${change >= 0 ? '+' : ''}${Math.round(change)}%`,
+      tone: change !== null && change < 0 ? 'text-rose-300' : 'text-gold-200',
+    },
+    { label: 'Approval rate', value: data ? `${Math.round(rate)}%` : '—', tone: 'text-white' },
+  ]
 
   return (
     <section
