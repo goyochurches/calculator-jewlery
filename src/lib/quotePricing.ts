@@ -12,6 +12,7 @@ import type { SavedQuote } from '@/types'
 // Falls back to the legacy 2.5× / 0% defaults for quotes saved before markup
 // and per-stone overrides existed.
 
+const SALES_TAX_RATE = 0.0775
 
 export interface CustomerPrice {
   /** Final retail price billed to the customer (markup + discount + tax). */
@@ -20,8 +21,11 @@ export interface CustomerPrice {
   beforeDiscount: number
   /** Money saved by the discount. */
   discountAmount: number
-  /** Retail price after discount. Quotes are pre-tax. */
+  /** Retail price after discount, before tax. */
   afterDiscount: number
+  /** Sales tax added on top (0 when not applied). */
+  taxAmount: number
+  applyTaxes: boolean
 }
 
 export function computeCustomerPrice(quote: SavedQuote): CustomerPrice {
@@ -43,9 +47,11 @@ export function computeCustomerPrice(quote: SavedQuote): CustomerPrice {
   const beforeDiscount = genericPool * markup + customMainMarkedUp
   const discountAmount = beforeDiscount * (discount / 100)
   const afterDiscount = beforeDiscount - discountAmount
+  const applyTaxes = !!quote.applyTaxes
+  const taxAmount = applyTaxes ? afterDiscount * SALES_TAX_RATE : 0
   const customerPrice = quote.customerPriceOverride != null
     ? quote.customerPriceOverride
-    : afterDiscount
+    : afterDiscount + taxAmount
 
-  return { customerPrice, beforeDiscount, discountAmount, afterDiscount }
+  return { customerPrice, beforeDiscount, discountAmount, afterDiscount, taxAmount, applyTaxes }
 }

@@ -214,6 +214,7 @@ export function useQuoteBuilder() {
   const [engravingBounds, setEngravingBounds] = useState<{ min: number; max: number; step: number; default: number }>(
     { ...ENGRAVING_SLIDER_DEFAULTS },
   )
+  const [applyTaxes, setApplyTaxes] = useState(false)
   const [markupText, setMarkupText] = useState(String(DEFAULT_MARKUP))
   const [discountText, setDiscountText] = useState('')
   const [customerPriceOverrideText, setCustomerPriceOverrideText] = useState('')
@@ -319,6 +320,7 @@ export function useQuoteBuilder() {
     setFingerSize(dup.fingerSize ?? 7)
     setExtraCosts(dup.extraCosts ?? 0)
     setEngravingFee(dup.engravingFee ?? (dup.engraving ? HAND_ENGRAVING_FEE : 0))
+    setApplyTaxes(!!dup.applyTaxes)
     setPhoto(dup.photo ?? null)
     setMarkupText(String(dup.markupMultiplier ?? DEFAULT_MARKUP))
     setDiscountText(dup.discountPercent && dup.discountPercent > 0 ? String(dup.discountPercent) : '')
@@ -765,7 +767,7 @@ export function useQuoteBuilder() {
 
     // In RN mode the material / labor / setting / diamond figures come from the
     // resolved RN model instead of the manual inputs; engraving and extra costs
-    // still apply on top, and the markup/discount pipeline is untouched.
+    // still apply on top, and the markup/discount/tax pipeline is untouched.
     const eff = rnMode && rn
       ? {
           metalPricePerGram: rn.goldPerGram,
@@ -862,7 +864,9 @@ export function useQuoteBuilder() {
   const customerPriceBeforeDiscount = genericPool * parsedMarkup + customMainMarkedUp
   const discountAmount = customerPriceBeforeDiscount * (parsedDiscount / 100)
   const customerPriceAfterDiscount = customerPriceBeforeDiscount - discountAmount
-  const computedCustomerPrice = customerPriceAfterDiscount
+  const SALES_TAX_RATE = 0.0775
+  const taxAmount = applyTaxes ? customerPriceAfterDiscount * SALES_TAX_RATE : 0
+  const computedCustomerPrice = customerPriceAfterDiscount + taxAmount
   const parsedOverride = (() => {
     const t = customerPriceOverrideText.trim()
     if (t === '') return null
@@ -1008,6 +1012,7 @@ export function useQuoteBuilder() {
         photo: photo ?? undefined,
         engraving: engravingFee > 0,
         engravingFee,
+        applyTaxes,
         setterType: rnMode ? '' : (firstStone?.setterType ?? ''),
         jewelryType,
         stones: rnMode ? (rnStones ?? []) : stones.map((s, idx) => {
@@ -1098,6 +1103,7 @@ export function useQuoteBuilder() {
       setFingerSize(0)
       setExtraCosts(0)
       setEngravingFee(engravingBounds.default)
+      setApplyTaxes(false)
       setMarkupText(String(DEFAULT_MARKUP))
       setDiscountText('')
       setCustomerPriceOverrideText('')
@@ -1150,6 +1156,7 @@ export function useQuoteBuilder() {
     fingerSize, setFingerSize,
     extraCosts, setExtraCosts,
     engravingFee, setEngravingFee, engravingBounds,
+    applyTaxes, setApplyTaxes,
     // pricing controls
     markupText, setMarkupText, parsedMarkup,
     discountText, setDiscountText, parsedDiscount,
@@ -1195,6 +1202,7 @@ export function useQuoteBuilder() {
     discountAmount,
     customerPriceBeforeDiscount,
     customerPriceAfterDiscount,
+    taxAmount,
     computedCustomerPrice,
     parsedOverride,
     customerPrice,

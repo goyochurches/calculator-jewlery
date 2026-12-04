@@ -42,6 +42,7 @@ import {
   FileDown,
   Gem,
   Layers,
+  Percent,
   RefreshCw,
   Scale,
   Sparkles,
@@ -228,7 +229,7 @@ export default function QuoteDetailPage() {
   }
 
   // Derived values
-  const { customerPrice, beforeDiscount, discountAmount } = computeCustomerPrice(quote)
+  const { customerPrice, beforeDiscount, discountAmount, afterDiscount, taxAmount, applyTaxes } = computeCustomerPrice(quote)
   const markup = quote.markupMultiplier ?? 2.5
   const discount = Math.max(0, Math.min(100, quote.discountPercent ?? 0))
   const metalCfg = JEWELRY_METAL_OPTIONS[quote.metal] ?? { label: quote.metal }
@@ -422,7 +423,7 @@ export default function QuoteDetailPage() {
                 </strong>
                 {' '}via share link · {quote.customerPriceOverride != null
                   ? 'custom total (markup/discount/tax bypassed)'
-                  : `markup ${markup}×${discount > 0 ? `, −${discount}%` : ''}`}
+                  : `markup ${markup}×${discount > 0 ? `, −${discount}%` : ''}${applyTaxes ? ', +7.75% tax' : ''}`}
               </p>
             )}
             {quote.customerPriceOverride != null && (
@@ -437,6 +438,27 @@ export default function QuoteDetailPage() {
               <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
                 Discount −${discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} ({discount}% off ${beforeDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })})
               </p>
+            )}
+            {quote.customerPriceOverride == null && (
+              <div className={`mt-3 rounded-xl border px-3 py-2 text-[11px] ${applyTaxes ? 'bg-emerald-500/15 border-emerald-300/40' : 'bg-white/5 border-white/15'}`}>
+                {applyTaxes ? (
+                  <>
+                    <div className="flex items-center justify-between text-emerald-200">
+                      <span className="font-bold uppercase tracking-wider">Sales tax 7.75% applied</span>
+                      <span className="font-bold tabular-nums">+${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-emerald-100/80">
+                      <span>Subtotal (before tax)</span>
+                      <span className="tabular-nums">${afterDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between text-white/70">
+                    <span className="font-semibold uppercase tracking-wider">Sales tax 7.75%</span>
+                    <span className="font-medium">Not applied</span>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
@@ -990,6 +1012,11 @@ export default function QuoteDetailPage() {
                 <CostRow inset icon={Layers} tint="bg-slate-100 text-slate-500" label="Extra costs"
                   value={`$${quote.extraCosts.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
               )}
+              {applyTaxes && (
+                <CostRow inset icon={Percent} tint="bg-emerald-50 text-emerald-600" label="Sales tax (7.75%)"
+                  sub="Added to customer total"
+                  value={`$${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
+              )}
             </div>
           </Card>
 
@@ -1139,6 +1166,7 @@ export default function QuoteDetailPage() {
               <LineItem label="Our cost" value={`$${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
               <LineItem label="Markup multiplier" value={`${markup}×`} />
               <LineItem label="Discount" value={discount > 0 ? `−${discount}%` : 'None'} />
+              <LineItem label="Sales tax (7.75%)" value={applyTaxes ? 'Applied' : 'Not applied'} />
               {quote.customerPriceOverride != null && (
                 <LineItem label="Custom total override"
                   value={`$${quote.customerPriceOverride.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />

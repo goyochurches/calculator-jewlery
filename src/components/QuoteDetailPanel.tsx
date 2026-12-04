@@ -239,9 +239,13 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
   const customerPriceBeforeDiscount = _genericPool * markup + _customMainMarkedUp
   const discountAmount = customerPriceBeforeDiscount * (discount / 100)
   const customerPriceAfterDiscount = customerPriceBeforeDiscount - discountAmount
+  // 7.75% sales tax applied on top when the seller toggled it on.
+  const SALES_TAX_RATE = 0.0775
+  const applyTaxes = !!quote.applyTaxes
+  const taxAmount = applyTaxes ? customerPriceAfterDiscount * SALES_TAX_RATE : 0
   const customerPrice = quote.customerPriceOverride != null
     ? quote.customerPriceOverride
-    : customerPriceAfterDiscount
+    : customerPriceAfterDiscount + taxAmount
   // Actual hand-engraving surcharge: the per-quote slider value (0–600). Legacy
   // quotes stored no fee, so fall back to the old flat $150 when engraving is on.
   const engravingFeeUsd = quote.engraving ? (quote.engravingFee ?? 150) : 0
@@ -464,8 +468,8 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
                 ${customerPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </strong>
               {' '}via share link · {quote.customerPriceOverride != null
-                ? 'custom total (markup/discount bypassed)'
-                : `markup ${markup}×${discount > 0 ? `, −${discount}%` : ''}`}
+                ? 'custom total (markup/discount/tax bypassed)'
+                : `markup ${markup}×${discount > 0 ? `, −${discount}%` : ''}${applyTaxes ? ', +7.75% tax' : ''}`}
             </p>
           )}
           {quote.customerPriceOverride != null && (
@@ -480,6 +484,33 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
               Discount −${discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} ({discount}% off ${customerPriceBeforeDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })})
             </p>
+          )}
+          {/* Tax status block — always visible, shows ON or OFF so the
+              jeweler knows at a glance whether sales tax is applied. */}
+          {quote.customerPriceOverride == null && (
+          <div className={`mt-2 rounded-xl border px-3 py-2 text-[11px] ${
+            applyTaxes
+              ? 'bg-emerald-500/15 border-emerald-300/40'
+              : 'bg-white/5 border-white/15'
+          }`}>
+            {applyTaxes ? (
+              <>
+                <div className="flex items-center justify-between text-emerald-200">
+                  <span className="font-bold uppercase tracking-wider">Sales tax 7.75% applied</span>
+                  <span className="font-bold tabular-nums">+${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-emerald-100/80">
+                  <span>Subtotal (before tax)</span>
+                  <span className="tabular-nums">${customerPriceAfterDiscount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between text-white/70">
+                <span className="font-semibold uppercase tracking-wider">Sales tax 7.75%</span>
+                <span className="font-medium">Not applied</span>
+              </div>
+            )}
+          </div>
           )}
         </div>
 
@@ -1246,11 +1277,17 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             {quote.extraCosts > 0 && (
               <LineItem label="Extra costs" value={`$${quote.extraCosts.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
             )}
+            {applyTaxes && (
+              <LineItem
+                label="Sales tax (7.75%) · added to customer total"
+                value={`$${taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+              />
+            )}
           </div>
         </div>
 
         {/* Pricing & markup — always visible so the jeweler can see exactly how
-            the customer price was derived (markup, discount, any manual
+            the customer price was derived (markup, discount, tax, any manual
             override), even on quotes without a public share link where this
             used to be hidden. */}
         <div>
@@ -1259,6 +1296,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
             <LineItem label="Our cost" value={`$${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
             <LineItem label="Markup multiplier" value={`${markup}×`} />
             <LineItem label="Discount" value={discount > 0 ? `−${discount}%` : 'None'} />
+            <LineItem label="Sales tax (7.75%)" value={applyTaxes ? 'Applied' : 'Not applied'} />
             {quote.customerPriceOverride != null && (
               <LineItem
                 label="Custom total override"
@@ -1269,7 +1307,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
           </div>
           {quote.customerPriceOverride != null && (
             <p className="mt-2 rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">
-              <strong>Custom total applied</strong> — markup and discount are bypassed.
+              <strong>Custom total applied</strong> — markup, discount and tax are bypassed.
               {quote.customerPriceOverrideReason ? <> Reason: {quote.customerPriceOverrideReason}</> : null}
             </p>
           )}

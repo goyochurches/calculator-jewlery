@@ -113,6 +113,7 @@ interface ApiQuote {
   engravingFee?: number | null
   setterType?: string | null
   jewelryType?: string | null
+  applyTaxes?: boolean | null
   client?: Client | null
   metalRows?: ApiMetalRow[]
   stones?: ApiStone[]
@@ -187,6 +188,7 @@ function mapQuote(q: ApiQuote): SavedQuote {
     engravingFee: q.engravingFee ?? null,
     setterType: q.setterType ?? null,
     jewelryType: q.jewelryType ?? null,
+    applyTaxes: q.applyTaxes ?? false,
     client: q.client ?? null,
     clientId: q.client?.id ?? q.clientId ?? null,
     metalRows: (q.metalRows ?? []).map(mapMetalRow),
@@ -306,6 +308,7 @@ interface ApiQuoteSummary {
   markupMultiplier?: number | null
   discountPercent?: number | null
   customerPriceOverride?: number | null
+  applyTaxes?: boolean | null
   publicToken?: string | null
   parentQuoteId?: number | null
   stones?: Array<{ markupMultiplier?: number | null; contribution?: number | null }>
@@ -331,6 +334,7 @@ function mapSummary(q: ApiQuoteSummary): SavedQuote {
     discountPercent: q.discountPercent ?? null,
     customerPriceOverride: q.customerPriceOverride ?? null,
     customerPriceOverrideReason: null,
+    applyTaxes: q.applyTaxes ?? false,
     publicToken: q.publicToken ?? null,
     parentQuoteId: q.parentQuoteId ?? null,
     stones: (q.stones ?? []).map(s => ({

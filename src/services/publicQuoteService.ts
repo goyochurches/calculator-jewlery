@@ -45,6 +45,9 @@ export interface PublicQuote {
   /** Total after discount, BEFORE tax. */
   subtotal: number
   /** True when 7.75% sales tax is added on top. */
+  applyTaxes: boolean | null
+  taxRate: number
+  taxAmount: number
   metal: string
   /** Jewelry piece type (ring, rn, pendant, ...). When 'rn' the share link
    *  uses the ready-made RN layout and hides the bench-labor / CAD / ring-width
