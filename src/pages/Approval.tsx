@@ -100,7 +100,7 @@ export function ApprovalPage() {
 
 // ─── Money + formatting helpers ───────────────────────────────────────────
 const money = (n: number | null | undefined) =>
-  `$${(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+  `$${(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const ROLE_THEME: Record<'MAIN' | 'SIDE' | 'MELEE', { label: string; dot: string; ring: string; tint: string; chip: string }> = {
   MAIN:  { label: 'Main',  dot: 'bg-amber-500',   ring: 'border-amber-200',   tint: 'bg-amber-50/40',   chip: 'bg-amber-100 text-amber-800' },

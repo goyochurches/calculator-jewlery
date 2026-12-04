@@ -18,6 +18,9 @@ import {
 import { copyToClipboard } from '@/lib/share'
 import { parseFeatureFlags } from '@/lib/featureFlags'
 import { useInternalPreview } from '@/lib/internalPreview'
+import { Reveal } from '@/components/Reveal'
+import { useInView } from '@/hooks/useInView'
+import { useCountUp } from '@/hooks/useCountUp'
 import { AlertCircle, Check, Clock, Copy, Diamond, Gem, HelpCircle, MessageCircle, Phone, Quote as QuoteIcon, Ruler, Scissors, Sparkles, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -273,6 +276,13 @@ const PUBLIC_RING_LABOR_LEVELS: Record<string, string> = {
 }
 
 function QuoteView({ quote }: { quote: PublicQuote }) {
+  // The price panel counts up the first time it is on screen. Tying it to
+  // the panel rather than to mount matters on a phone, where the total sits
+  // below the fold on a tall hero photo — otherwise it would finish
+  // counting before the customer had scrolled to it.
+  const [priceRef, priceSeen] = useInView<HTMLDivElement>(0.4)
+  const countedTotal = useCountUp(quote.total, priceSeen)
+
   // "About this piece" (the auto-generated prose description) is still
   // being validated — only visible when the internal preview account
   // happens to be logged into this browser (e.g. checking the link
@@ -347,9 +357,13 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
     if (s.stoneCategory === 'GEMSTONE' && s.gemstoneName) parts.push(s.gemstoneName)
     // Prefer the label from Master Tables (e.g. "Ø 1.50 mm") over the legacy
     // frontend constant lookup, which only has the old range-style keys.
-    const size = s.sizeLabel
+    // Master Tables holds both "2.00mm" and "1.50 mm" — whoever typed the
+    // row decided. Normalise here so two stones on the same quote don't
+    // disagree about the space.
+    const size = (s.sizeLabel
       ? s.sizeLabel
       : (!s.sizeKey || s.sizeKey === 'other') ? 'Custom size' : `${sizeLabelFor(s.sizeKey)} mm`
+    ).replace(/(\d)\s*mm/gi, '$1 mm')
     parts.push(s.amount && s.amount > 0 ? `${s.amount} × ${size}` : size)
     if (s.shape) parts.push(s.shape)
     if (s.color) parts.push(`color ${s.color}`)
@@ -485,8 +499,10 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
     ...(customerCount > 0 ? [{ icon: Gem, label: 'Stones supplied by customer', value: `${customerCount} ${plural(customerCount)}` }] : []),
     ...(totalStones > 0 ? [{ icon: Diamond, label: 'Total stones', value: `${totalStones} ${plural(totalStones)}` }] : []),
     ...(totalCt > 0 ? [{ icon: Diamond, label: 'Carat weight', value: `${formatCt(totalCt)} ct tw` }] : []),
-    { icon: Ruler,    label: 'Finger size',    value: `Size ${quote.fingerSize ?? '—'}` },
-    ...(isRn ? [] : [{ icon: Ruler, label: 'Ring width', value: `${quote.ringWidth ?? 0} mm` }]),
+    // Only for pieces that have them. A pendant was being shown
+    // "Finger size: Size 0" and "Ring width: 0 mm".
+    ...(quote.fingerSize ? [{ icon: Ruler, label: 'Finger size', value: `Size ${quote.fingerSize}` }] : []),
+    ...(!isRn && quote.ringWidth ? [{ icon: Ruler, label: 'Ring width', value: `${quote.ringWidth} mm` }] : []),
   ]
 
   // Whether the "Copy details to share" button is shown — driven by the
@@ -497,7 +513,7 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
   // Plain-text version of the whole quote, formatted for pasting into an
   // SMS / WhatsApp message. Built from the same values rendered on the page so
   // the two never drift apart.
-  const fmtMoney = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+  const fmtMoney = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const shareText = [
     quote.companyName ?? 'Simone & Son',
     quote.title,
@@ -532,12 +548,12 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
             <img
               src={quote.photo}
               alt="Reference design"
-              className="absolute inset-0 h-full w-full object-cover"
+              className="sj-ken absolute inset-0 h-full w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-slate-900/40 via-slate-900/65 to-slate-900/90" />
           </>
         ) : (
-          <div className="absolute inset-0" style={{ backgroundColor: 'var(--theme-primary, #0f172a)' }}>
+          <div className="sj-drift absolute inset-0 overflow-hidden" style={{ backgroundColor: 'var(--theme-primary, #0f172a)' }}>
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(250,204,21,0.20),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(244,114,182,0.10),transparent_30%)]" />
           </div>
         )}
@@ -556,32 +572,34 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
           )}
 
           {/* Price centerpiece */}
-          <div className="relative mx-auto mt-10 max-w-md rounded-3xl border border-white/15 bg-white/10 px-6 py-7 backdrop-blur-md">
+          <div ref={priceRef} className="sj-sheen relative mx-auto mt-10 max-w-md rounded-3xl border border-white/15 bg-white/10 px-6 py-7 backdrop-blur-md">
             {quote.discountPercent > 0 && (
               <p className="mb-2 font-serif text-2xl text-white/40 line-through tabular-nums">
-                ${(quote.total + quote.discountAmount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ${(quote.total + quote.discountAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             )}
+            {/* The one number they opened the link for: it counts up from
+                zero so the eye lands on it, then settles on the exact total. */}
             <p className="font-serif text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
-              ${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              ${countedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
             {quote.discountPercent > 0 && (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200 ring-1 ring-emerald-300/40">
-                You save ${quote.discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} · {quote.discountPercent}% off
+                You save ${quote.discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · {quote.discountPercent}% off
               </p>
             )}
             {quote.applyTaxes && (
               <div className="mt-4 space-y-1 border-t border-white/15 pt-3 text-[12px] text-white/75">
-                <div className="flex justify-between"><span>Subtotal</span><span>${quote.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between"><span>Sales tax (7.75%)</span><span>+${quote.taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between font-semibold text-white/90"><span>Total</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between"><span>Subtotal</span><span>${quote.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between"><span>Sales tax (7.75%)</span><span>+${quote.taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between font-semibold text-white/90"><span>Total</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
               </div>
             )}
             {!quote.applyTaxes && (
               <div className="mt-4 space-y-1 border-t border-white/15 pt-3 text-[12px] text-white/75">
-                <div className="flex justify-between"><span>Price</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between"><span>CA sales tax (7.75%)</span><span>+${estimatedTax.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between font-semibold text-white/90"><span>Estimated total with tax</span><span>${estimatedTotalWithTax.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between"><span>Price</span><span>${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between"><span>CA sales tax (7.75%)</span><span>+${estimatedTax.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between font-semibold text-white/90"><span>Estimated total with tax</span><span>${estimatedTotalWithTax.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
               </div>
             )}
             <div className="mx-auto mt-3 h-px w-16 bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" />
@@ -613,7 +631,11 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
       )}
 
       {/* ── Personal note from the jeweler ──────────────────────────────── */}
-      {(quote.createdByName || quote.createdByBio || quote.createdByPhoto) && (
+      {/* Gated on the note itself, not on the jeweler: with a name but no
+          bio the customer was shown "A personal note from Shant" followed by
+          nothing at all. */}
+      {quote.createdByBio && quote.createdByBio.trim() !== '' && (
+        <Reveal>
         <section className="relative overflow-hidden rounded-[28px] border border-amber-100 bg-gradient-to-br from-white via-amber-50/30 to-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.06)] sm:p-8">
           <QuoteIcon className="absolute right-6 top-6 h-12 w-12 text-amber-200/60" aria-hidden />
 
@@ -649,6 +671,7 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
             </div>
           </div>
         </section>
+        </Reveal>
       )}
 
       {/* ── About this piece: auto-generated prose description (no price) ──
@@ -674,37 +697,41 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
       )}
 
       {/* ── Specifications: elegant restaurant-menu list ────────────────── */}
-      <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
-        <div className="border-b border-slate-100 px-6 py-5 text-center sm:px-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-700">
-            <GoldDot /> The piece <GoldDot />
-          </p>
-          <h2 className="mt-1.5 font-serif text-xl font-medium tracking-tight text-slate-900 sm:text-2xl">
-            Specifications
-          </h2>
-        </div>
+      <Reveal>
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
+          <div className="border-b border-slate-100 px-6 py-5 text-center sm:px-8">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-700">
+              <GoldDot /> The piece <GoldDot />
+            </p>
+            <h2 className="mt-1.5 font-serif text-xl font-medium tracking-tight text-slate-900 sm:text-2xl">
+              Specifications
+            </h2>
+          </div>
 
-        <dl className="divide-y divide-slate-100">
-          {specs.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-amber-50/30 sm:px-8 sm:py-5">
-              <dt className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-[11px]">
-                  {label}
-                </span>
-              </dt>
-              <dd className="text-right text-sm font-semibold text-slate-900 sm:text-base">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+          <dl className="divide-y divide-slate-100">
+            {specs.map(({ icon: Icon, label, value }) => (
+              <div key={label} className="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-amber-50/30 sm:px-8 sm:py-5">
+                <dt className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-[11px]">
+                    {label}
+                  </span>
+                </dt>
+                <dd className="text-right text-sm font-semibold text-slate-900 sm:text-base">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+      </Reveal>
 
       {/* ── Engraving feature banner ────────────────────────────────────── */}
       {quote.engraving && (
+        <Reveal>
         <section className="relative overflow-hidden rounded-[24px] border border-amber-200 bg-gradient-to-br from-amber-50 via-yellow-50/60 to-amber-50/50 p-5 sm:p-6">
           <div className="absolute right-4 top-4 text-amber-300/60">
             <Sparkles className="h-8 w-8" aria-hidden />
@@ -726,10 +753,12 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
             </div>
           </div>
         </section>
+        </Reveal>
       )}
 
       {/* ── Additional details: jeweler's comments — kept at the very bottom ── */}
       {quote.customerNotes && quote.customerNotes.trim() !== '' && (
+        <Reveal>
         <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
           <div className="border-b border-slate-100 px-6 py-5 text-center sm:px-8">
             <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-700">
@@ -745,34 +774,36 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
             </p>
           </div>
         </section>
+        </Reveal>
       )}
 
       {/* ── Contact the store: call or send a direct message ─────────────── */}
-      <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
-        <div className="border-b border-slate-100 px-6 py-5 text-center sm:px-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-700">
-            <GoldDot /> Questions about your piece? <GoldDot />
-          </p>
-          <h2 className="mt-1.5 font-serif text-xl font-medium tracking-tight text-slate-900 sm:text-2xl">
-            Call or message us
-          </h2>
-        </div>
-        <div className="flex flex-col items-center gap-4 px-6 py-7 sm:px-8">
-          <p className="text-sm text-slate-500">
-            Reach the store directly at{' '}
-            <a href={`tel:${STORE_PHONE_TEL}`} dir="ltr" className="font-semibold text-slate-900 underline-offset-2 hover:underline">
-              <bdi dir="ltr">{STORE_PHONE_DISPLAY}</bdi>
-            </a>
-          </p>
-          <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
-            <a
-              href={`tel:${STORE_PHONE_TEL}`}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
-              <Phone className="h-4 w-4" />
-              Call the store
-            </a>
-            <a
+      <Reveal delay={60}>
+        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
+          <div className="border-b border-slate-100 px-6 py-5 text-center sm:px-8">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-700">
+              <GoldDot /> Questions about your piece? <GoldDot />
+            </p>
+            <h2 className="mt-1.5 font-serif text-xl font-medium tracking-tight text-slate-900 sm:text-2xl">
+              Call or message us
+            </h2>
+          </div>
+          <div className="flex flex-col items-center gap-4 px-6 py-7 sm:px-8">
+            <p className="text-sm text-slate-500">
+              Reach the store directly at{' '}
+              <a href={`tel:${STORE_PHONE_TEL}`} dir="ltr" className="font-semibold text-slate-900 underline-offset-2 hover:underline">
+                <bdi dir="ltr">{STORE_PHONE_DISPLAY}</bdi>
+              </a>
+            </p>
+            <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
+              <a
+                href={`tel:${STORE_PHONE_TEL}`}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              >
+                <Phone className="h-4 w-4" />
+                Call the store
+              </a>
+              <a
               href={`sms:${STORE_PHONE_TEL}`}
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
             >
@@ -781,7 +812,8 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
             </a>
           </div>
         </div>
-      </section>
+        </section>
+      </Reveal>
     </div>
   )
 }
