@@ -40,6 +40,21 @@ export const STATUS_LABELS: Record<QuoteStatus, string> = {
   fully_paid: 'Fully paid',
 }
 
+/** Where a quote was built. Always rendered, even when the answer is "we
+ *  don't know": a silent gap reads as a bug, and 273 of the 279 quotes on
+ *  file predate the tracking, so the gap is the common case. */
+export function CreatedViaLine({ via }: { via?: 'BUILDER' | 'WIZARD' | null }) {
+  const label = via === 'WIZARD' ? 'Built in the wizard'
+              : via === 'BUILDER' ? 'Built in the builder'
+              : 'Origin not recorded'
+  return (
+    <p className={`mt-1.5 text-xs ${via ? 'text-slate-500' : 'text-slate-400 italic'}`}
+       title={via ? undefined : 'Built before the app started recording which screen was used.'}>
+      {label}
+    </p>
+  )
+}
+
 export function LineItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
@@ -581,11 +596,7 @@ export function QuoteDetailPanel({ quote, onClose, onStatusChange, onRefreshToke
                 avatar={quote.createdByAvatar} />
               <p className="text-sm font-semibold text-slate-900">{quote.createdBy}</p>
             </div>
-            {quote.createdVia && (
-              <p className="mt-1.5 text-xs text-slate-500">
-                {quote.createdVia === 'WIZARD' ? 'Built in the wizard' : 'Built in the builder'}
-              </p>
-            )}
+            <CreatedViaLine via={quote.createdVia} />
           </div>
           <div className="flex-1 rounded-2xl bg-slate-50 px-4 py-3">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Status</p>

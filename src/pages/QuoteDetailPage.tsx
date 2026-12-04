@@ -2,6 +2,7 @@ import { ApprovedByCard } from '@/components/ApprovedByCard'
 import { Avatar } from '@/components/Avatar'
 import { DIAMOND_TYPE_OPTIONS, JEWELRY_METAL_OPTIONS } from '@/constants/config'
 import {
+  CreatedViaLine,
   formatExpiration,
   formatLastOpened,
   LineItem,
@@ -1077,11 +1078,7 @@ export default function QuoteDetailPage() {
                   avatar={quote.createdByAvatar} />
                 <p className="text-sm font-semibold text-slate-900">{quote.createdBy}</p>
               </div>
-              {quote.createdVia && (
-                <p className="mt-1.5 text-xs text-slate-500">
-                  {quote.createdVia === 'WIZARD' ? 'Built in the wizard' : 'Built in the builder'}
-                </p>
-              )}
+              <CreatedViaLine via={quote.createdVia} />
             </Card>
             <Card className="p-4">
               <SectionLabel>Status</SectionLabel>
