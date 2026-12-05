@@ -36,7 +36,6 @@ export interface PublicQuote {
   clientName: string | null
   createdAt: string | null
   total: number
-  internalTotal: number
   engravingFee: number
   /** Optional customer discount (percent). 0 when no discount was applied. */
   discountPercent: number
