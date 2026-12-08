@@ -34,7 +34,7 @@ import {
 import { compareStoneTypes } from '@/lib/stoneTypeCompare'
 import { StoneTypeCompareDialog } from '@/components/StoneTypeCompareDialog'
 import {
-  ArrowLeft, ArrowRight, Camera, Check, ChevronDown, ChevronUp, CircleDollarSign, Compass,
+  AlertTriangle, ArrowLeft, ArrowRight, Camera, Check, ChevronDown, ChevronUp, CircleDollarSign, Compass,
   Crown, Diamond, ExternalLink, Gem, ImagePlus, Layers3, Plus, Scale, Sparkles, User, X,
 } from 'lucide-react'
 import { CreateLabSizeDialog } from '@/components/CreateLabSizeDialog'
@@ -89,6 +89,7 @@ export function QuoteBuilderWizardPage() {
   const qb = useQuoteBuilder()
   const [step, setStep] = useState(0)
   const [maxVisited, setMaxVisited] = useState(0)
+  const [stepError, setStepError] = useState<string | null>(null)
   const { replay: replayTour } = useTourOnce('quote-wizard', QUOTE_WIZARD_TOUR_STEPS, { enabled: !qb.config.loading })
 
   if (qb.config.loading) {
@@ -99,8 +100,28 @@ export function QuoteBuilderWizardPage() {
     setStep(i)
     setMaxVisited(m => Math.max(m, i))
   }
-  const next = () => goTo(Math.min(STEPS.length - 1, step + 1))
-  const back = () => goTo(Math.max(0, step - 1))
+  /** Moving forward off Stones with a stone the price sheets can't quote
+   *  would land on Pricing with a total quietly missing that stone. Stop
+   *  while it is still on screen and can be fixed. Going back is always
+   *  allowed — that is where the fix is. */
+  const blockedLeavingStones = (target: number) => {
+    if (STEPS[step].key !== 'stones' || target <= step) return null
+    const unpriced = qb.stonesNeedingAPrice
+    if (unpriced.length === 0) return null
+    const which = unpriced.map(qb.describeStoneRow).join(', ')
+    return unpriced.length === 1
+      ? `${which} has no price yet. Its size and cut aren't in the price sheets, so type the carats and the cost per carat — otherwise it goes into the quote costing nothing.`
+      : `These stones have no price yet: ${which}. Their size and cut aren't in the price sheets, so type the carats and the cost per carat for each — otherwise they go into the quote costing nothing.`
+  }
+
+  const tryGoTo = (i: number) => {
+    const blocked = blockedLeavingStones(i)
+    setStepError(blocked)
+    if (blocked) return
+    goTo(i)
+  }
+  const next = () => tryGoTo(Math.min(STEPS.length - 1, step + 1))
+  const back = () => tryGoTo(Math.max(0, step - 1))
 
   return (
     <div className="space-y-6">
@@ -140,7 +161,7 @@ export function QuoteBuilderWizardPage() {
 
       {/* Stepper */}
       <div id="tour-wizard-stepper">
-        <Stepper step={step} maxVisited={maxVisited} onJump={goTo} />
+        <Stepper step={step} maxVisited={maxVisited} onJump={tryGoTo} />
       </div>
 
       <section className="grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
@@ -152,6 +173,18 @@ export function QuoteBuilderWizardPage() {
           {step === 3 && <StepPricing qb={qb} />}
           {step === 4 && <StepReview qb={qb} />}
           {step === 4 && <InternalAttachments qb={qb} />}
+
+          {/* Why Next refused to move. Sits directly above the button that
+              was just pressed, so the reason is where the eye already is. */}
+          {stepError && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" aria-hidden />
+              <p>{stepError}</p>
+            </div>
+          )}
 
           {/* Footer nav */}
           <div className="flex items-center justify-between gap-3 pt-2">
@@ -763,8 +796,11 @@ function StoneEditor({ qb, stone, index }: { qb: QuoteBuilderState; stone: Stone
   const isFancyShape = qb.config.fancyShapes.includes(stone.shape)
   const fancySizes = isFancyShape ? qb.config.fancyMeleePrices.filter(p => p.shape === stone.shape) : []
   const sizes = stone.stoneType === 'natural' ? qb.sizesByStoneType.NATURAL : qb.sizesByStoneType.LAB
-  const customSize = stone.sizeKey === ''
   const { pricePerCarat, label: sizeLabel } = qb.sizePricingFor(stone)
+  // No size picked, or a size that isn't in the table for this stone's
+  // Natural/Lab type: the cost would come out at $0, so the per-carat
+  // price stops being optional. Same rule as the full builder.
+  const needsTypedPrice = pricePerCarat <= 0
   const verify = labReportVerifyUrl(stone.labReport)
 
   const caratsNum = qb.parseNum(stone.carats)
@@ -956,11 +992,11 @@ function StoneEditor({ qb, stone, index }: { qb: QuoteBuilderState; stone: Stone
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 md:col-span-2">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Pricing overrides</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Cost per carat" hint={customSize ? '(required — size/cut not in the system; the total is calculated automatically)' : `(optional — overrides the ${money(pricePerCarat)}/ct looked up for this size)`} hintError={customSize}>
+            <Field label="Cost per carat" hint={needsTypedPrice ? '(required — size/cut not in the system; the total is calculated automatically)' : `(optional — overrides the ${money(pricePerCarat)}/ct looked up for this size)`} hintError={needsTypedPrice}>
               <input type="number" min={0} step="0.01" value={stone.manualPricePerCarat}
-                placeholder={customSize ? 'e.g. 1500 per carat' : `Default — ${money(pricePerCarat)}/ct`}
+                placeholder={needsTypedPrice ? 'e.g. 1500 per carat' : `Default — ${money(pricePerCarat)}/ct`}
                 onChange={e => qb.onStoneManualPricePerCaratChange(stone.uid, e.target.value)}
-                className={`${miniCls} ${customSize && stone.manualPricePerCarat.trim() === '' ? 'border-rose-300' : ''}`} />
+                className={`${miniCls} ${needsTypedPrice && stone.manualPricePerCarat.trim() === '' ? 'border-rose-300' : ''}`} />
               {caratsNum > 0 && (
                 <p className="text-[11px] text-slate-500">
                   = {money(stoneCost)} total ({caratsNum} ct × {money(stone.manualPricePerCarat.trim() !== '' ? qb.parseNum(stone.manualPricePerCarat) : pricePerCarat)}/ct)

@@ -969,8 +969,13 @@ export function QuoteBuilderPage() {
     const sizes = stone.stoneType === 'natural' ? sizesByStoneType.NATURAL : sizesByStoneType.LAB
     // Custom = no preset mm size: carats are free-typed and the cost comes
     // from the custom price (there is no per-carat base to multiply against).
-    const customSize = stone.sizeKey === ''
     const { pricePerCarat, label: sizeLabel } = sizePricingFor(stone)
+    // The price sheets have nothing to charge for this stone: either no
+    // size was picked, or the size picked isn't in the table for this
+    // stone's Natural/Lab type (switching the type doesn't clear the
+    // size). Either way the cost would come out at $0, so the per-carat
+    // price stops being optional.
+    const needsTypedPrice = pricePerCarat <= 0
     const caratsNum = parseNum(stone.carats)
     const amountNum = parseNum(stone.amount)
     const hasManualPrice = stone.manualPrice.trim() !== ''
@@ -1232,7 +1237,7 @@ export function QuoteBuilderPage() {
               <div className="space-y-1">
                 <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Cost per carat{' '}
-                  {customSize ? (
+                  {needsTypedPrice ? (
                     <span className="font-normal normal-case text-rose-500">
                       (required — size/cut not in the system; the total is calculated automatically)
                     </span>
@@ -1243,10 +1248,10 @@ export function QuoteBuilderPage() {
                   )}
                 </label>
                 <input type="number" min={0} step="0.01" value={stone.manualPricePerCarat}
-                  placeholder={customSize ? 'e.g. 1500 per carat' : `Default — $${pricePerCarat.toLocaleString('en-US', { minimumFractionDigits: 2 })}/ct`}
+                  placeholder={needsTypedPrice ? 'e.g. 1500 per carat' : `Default — $${pricePerCarat.toLocaleString('en-US', { minimumFractionDigits: 2 })}/ct`}
                   onChange={e => onStoneManualPricePerCaratChange(stone.uid, e.target.value)}
                   className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 ${
-                    customSize && stone.manualPricePerCarat.trim() === '' ? 'border-rose-300' : 'border-slate-200'
+                    needsTypedPrice && stone.manualPricePerCarat.trim() === '' ? 'border-rose-300' : 'border-slate-200'
                   }`} />
                 {caratsNum > 0 && (
                   <p className="text-[11px] text-slate-500">

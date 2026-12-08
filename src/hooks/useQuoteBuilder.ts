@@ -547,6 +547,36 @@ export function useQuoteBuilder() {
     }
   }
 
+  /** Names a stone row the way the jeweler sees it on screen, so an error
+   *  can say which row to go back to rather than just "a stone". */
+  const describeStoneRow = (s: StoneRow) => {
+    const role = { MAIN: 'Main stone', SIDE: 'Side stone', MELEE: 'Melee' }[s.role] ?? 'Stone'
+    const what = [s.shape, s.sizeKey].filter(Boolean).join(' ')
+    return what ? `${role} (${what})` : role
+  }
+
+  /** Stones that would go into the quote costing nothing.
+   *
+   *  A stone costs carats x pricePerCarat, and pricePerCarat falls back to 0
+   *  whenever the lookup misses: no size chosen, or a size that isn't in the
+   *  table for this stone's Natural/Lab type. 29 sizes exist only for Natural
+   *  and 12 only for Lab, and switching the type does not clear the size - so
+   *  two clicks can leave a stone priced at zero while the row still looks
+   *  complete. Fancy cuts land here too whenever the shape and size are not
+   *  on the fancy melee sheet.
+   *
+   *  The test is the outcome rather than any one field: if the sheets can
+   *  quote it, fine; otherwise the hand-typed price has to come out above
+   *  zero. That catches a price per carat typed against zero carats, which
+   *  multiplies back down to nothing.
+   *
+   *  Stones with a price are never flagged, so a quote with no stones at all
+   *  is never held up. Customer-supplied and EMKAY stones are deliberately
+   *  absent: they live in their own lists and carry their own prices. */
+  const stonesNeedingAPrice = stones.filter(
+    s => sizePricingFor(s).pricePerCarat <= 0 && parseNum(s.manualPrice) <= 0,
+  )
+
   // Shape picker options: every shape the fancy melee sheet has data for
   // (Baguette, Trilliant, Square Cushion, ... aren't in the original
   // cosmetic list, so union them in), plus whatever's left of the original
@@ -890,12 +920,16 @@ export function useQuoteBuilder() {
       setSaveError('Choose Natural or Lab for every stone (Main, Side, Melee) before creating the quote.')
       return
     }
-    // A "Custom" (no-preset) size has no per-carat base, so its price must be
-    // typed in — otherwise the stone would contribute $0. Only required for
-    // custom-size stones; preset sizes price themselves.
-    const customMissingPrice = stones.some(s => s.sizeKey === '' && (s.manualPricePerCarat.trim() === '' || parseNum(s.carats) <= 0))
-    if (customMissingPrice) {
-      setSaveError('Enter the carats and cost per carat for any stone whose size/cut isn\'t in the system before creating the quote.')
+    // A stone whose size/cut the price sheets don't cover has to be priced
+    // by hand, or it slips into the quote costing nothing at all. See
+    // stonesNeedingAPrice for exactly when that happens.
+    if (stonesNeedingAPrice.length > 0) {
+      const which = stonesNeedingAPrice.map(describeStoneRow).join(', ')
+      setSaveError(
+        stonesNeedingAPrice.length === 1
+          ? `${which} has no price yet: its size and cut aren't in the price sheets, so type the carats and the cost per carat before creating the quote.`
+          : `${stonesNeedingAPrice.length} stones have no price yet (${which}): their size and cut aren't in the price sheets, so type the carats and the cost per carat for each one before creating the quote.`,
+      )
       return
     }
     const mainMissingMarkup = stones.some(s => s.role === 'MAIN' && (s.markup.trim() === '' || !(Number(s.markup) > 0)))
@@ -1174,6 +1208,7 @@ export function useQuoteBuilder() {
     stones, setStones, parseNum,
     mainStones, sideStones, meleeStones,
     sizesByStoneType, sizePricingFor, fancyShapeOptions, otherShapeOptions,
+    stonesNeedingAPrice, describeStoneRow,
     addStone, removeStone, patchStone,
     toggleCollapsed, collapseStone,
     onStoneCaratsChange, onStoneAmountChange, onStoneManualPricePerCaratChange,

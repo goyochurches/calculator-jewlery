@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Video work for Instagram — gigabytes of footage and renders, never part of the app
+reels/
