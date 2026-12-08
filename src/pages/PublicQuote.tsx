@@ -20,7 +20,6 @@ import { parseFeatureFlags } from '@/lib/featureFlags'
 import { useInternalPreview } from '@/lib/internalPreview'
 import { Reveal } from '@/components/Reveal'
 import { useInView } from '@/hooks/useInView'
-import { useCountUp } from '@/hooks/useCountUp'
 import { AlertCircle, Check, Clock, Copy, Diamond, Gem, HelpCircle, MessageCircle, Phone, Quote as QuoteIcon, Ruler, Scissors, Sparkles, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -276,12 +275,14 @@ const PUBLIC_RING_LABOR_LEVELS: Record<string, string> = {
 }
 
 function QuoteView({ quote }: { quote: PublicQuote }) {
-  // The price panel counts up the first time it is on screen. Tying it to
-  // the panel rather than to mount matters on a phone, where the total sits
-  // below the fold on a tall hero photo — otherwise it would finish
-  // counting before the customer had scrolled to it.
-  const [priceRef, priceSeen] = useInView<HTMLDivElement>(0.4)
-  const countedTotal = useCountUp(quote.total, priceSeen)
+  // The price is NOT animated, deliberately. Counting it up from zero was
+  // tried and taken straight back out: useCountUp returns 0 until its
+  // trigger fires, so the headline rendered "$0.00" on every load until the
+  // panel scrolled into view — and would have stayed there for good if the
+  // observer never fired at all. A price is the one number on this page a
+  // customer may photograph or glance at for a second, and no animation is
+  // worth it reading zero. The panel still gets its one gold sweep.
+  const [priceRef] = useInView<HTMLDivElement>(0.4)
 
   // "About this piece" (the auto-generated prose description) is still
   // being validated — only visible when the internal preview account
@@ -578,10 +579,10 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
                 ${(quote.total + quote.discountAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             )}
-            {/* The one number they opened the link for: it counts up from
-                zero so the eye lands on it, then settles on the exact total. */}
+            {/* The one number they opened the link for. It is printed, never
+                animated — see the note on priceRef above. */}
             <p className="font-serif text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
-              ${countedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ${quote.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
             {quote.discountPercent > 0 && (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200 ring-1 ring-emerald-300/40">
