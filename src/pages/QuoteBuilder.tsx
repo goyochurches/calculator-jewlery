@@ -6,7 +6,7 @@ import {
   JEWELRY_METAL_OPTIONS,
 } from '@/constants/config'
 import { useAuth } from '@/context/AuthContext'
-import { useQuoteConfig, normalizeSizeKey } from '@/hooks/useQuoteConfig'
+import { useQuoteConfig, normalizeSizeKey, unpackRoundSizeKey } from '@/hooks/useQuoteConfig'
 import { computeRnBreakdown, type RnStoneType } from '@/lib/rnPricing'
 import { compareStoneTypes } from '@/lib/stoneTypeCompare'
 import { StoneTypeCompareDialog } from '@/components/StoneTypeCompareDialog'
@@ -730,7 +730,12 @@ export function QuoteBuilderPage() {
         }
       }
     }
-    const sizeCfg = config.diamondSizeFor(stone.stoneType, stone.sizeKey)
+    // A stone saved while Round priced from the round melee sheet carries a
+    // packed "3.4::HPHT::VVS" key, which the Diamond Sizes table has no row
+    // for. Read the mm back out of it, exactly as the stock side does in
+    // stoneCostSplit — otherwise those stones price at $0.
+    const genericKey = unpackRoundSizeKey(stone.sizeKey).sizeKey || stone.sizeKey
+    const sizeCfg = config.diamondSizeFor(stone.stoneType, genericKey)
     const mult = DIAMOND_TYPE_OPTIONS[stone.stoneType]?.multiplier ?? 1
     return {
       pricePerCarat: (sizeCfg?.basePrice ?? 0) * mult,
