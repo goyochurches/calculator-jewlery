@@ -1,7 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  CAD_DESIGN_OPTIONS,
   DIAMOND_SIZE_OPTIONS,
   DIAMOND_TYPE_OPTIONS,
   JEWELRY_METAL_OPTIONS,
@@ -291,15 +290,14 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
   // every other useInternalPreview() usage in the app.
   const showPieceDescription = useInternalPreview()
   const metal = JEWELRY_METAL_OPTIONS[quote.metal as keyof typeof JEWELRY_METAL_OPTIONS]?.label ?? quote.metal
-  // Always show the numeric level to the customer regardless of the internal label —
-  // applies both to the "Jeweler's time" and the "CAD design" rows, since both
-  // fields share the same difficulty tier key on the saved quote.
+  // Always show the numeric level to the customer regardless of the internal
+  // label. There is no separate CAD row: the builder writes one difficulty
+  // tier into both ringLabor and cadDesign, and one charge covers the CAD work
+  // and the bench time together, so printing it twice invented a second fee
+  // that nobody is paying.
   const labor = PUBLIC_RING_LABOR_LEVELS[quote.ringLabor]
     ?? RING_LABOR_OPTIONS[quote.ringLabor as keyof typeof RING_LABOR_OPTIONS]?.label
     ?? quote.ringLabor
-  const cad = PUBLIC_RING_LABOR_LEVELS[quote.cadDesign]
-    ?? CAD_DESIGN_OPTIONS[quote.cadDesign as keyof typeof CAD_DESIGN_OPTIONS]?.label
-    ?? quote.cadDesign
   const diamondTypeLabel = DIAMOND_TYPE_OPTIONS[quote.diamondType as keyof typeof DIAMOND_TYPE_OPTIONS]?.label ?? quote.diamondType
   const diamondSizeLabel = DIAMOND_SIZE_OPTIONS[quote.diamondSize as keyof typeof DIAMOND_SIZE_OPTIONS]?.label ?? quote.diamondSize
 
@@ -486,8 +484,7 @@ function QuoteView({ quote }: { quote: PublicQuote }) {
   const specs: { icon: React.ElementType; label: string; value: string }[] = [
     { icon: Gem,      label: 'Metal',          value: metal },
     ...(isRn ? [] : [
-      { icon: Wrench,   label: "Jeweler's time", value: labor },
-      { icon: Sparkles, label: 'CAD design',     value: cad },
+      { icon: Wrench, label: "CAD & jeweler's time", value: labor },
     ]),
     { icon: Diamond,  label: 'Diamond type',   value: diamondTypeLabel },
     ...stoneSpecs,

@@ -25,7 +25,7 @@ import { MarketComparisonPanel } from '@/components/MarketComparisonPanel'
 import { copyToClipboard, publicQuoteUrl } from '@/lib/share'
 import { useTourOnce } from '@/hooks/useTourOnce'
 import type { TourStep } from '@/lib/tour'
-import { Calculator, Camera, Check, ChevronDown, ChevronUp, Compass, Copy, Crown, Diamond, ExternalLink, Gem, ImagePlus, Layers3, Pin, PinOff, Plus, Ruler, Scale, Search, Sparkles, User, X } from 'lucide-react'
+import { AlertTriangle, Calculator, Camera, Check, ChevronDown, ChevronUp, Compass, Copy, Crown, Diamond, ExternalLink, Gem, ImagePlus, Layers3, Pin, PinOff, Plus, Ruler, Scale, Search, Sparkles, User, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -248,6 +248,11 @@ export function QuoteBuilderPage() {
   // RN mode is now driven by the "Type of piece" picker — choosing "RN ring"
   // turns the builder into the pre-configured RN flow.
   const rnMode = jewelryType === 'rn'
+  // Mirrors the same check in useQuoteBuilder (this page keeps its own state).
+  // An RN model costed as a one-off ring picks up a CAD / jeweler's-time tier
+  // that an RN band never carries, because an RN band's labour is the model's
+  // casting price. Thirteen quotes went out that way before anyone noticed.
+  const rnTitleOutsideRnMode = !rnMode && /(^|[^a-z])rn[\s._-]?\d/i.test(quoteTitle)
   const [rnModelKey, setRnModelKey] = useState('')
   const [rnFingerSize, setRnFingerSize] = useState<number>(0)
   const [rnStoneType, setRnStoneType] = useState<RnStoneType>('natural')
@@ -2173,6 +2178,20 @@ export function QuoteBuilderPage() {
                 />
                 {fieldErrors.title && (
                   <p className="text-xs font-medium text-rose-600">{fieldErrors.title}</p>
+                )}
+                {/* An RN model costed as a one-off ring quietly picks up a
+                    difficulty tier it should not have. Warn, never block:
+                    building an RN model as a custom piece is sometimes
+                    exactly what is wanted. */}
+                {rnTitleOutsideRnMode && (
+                  <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs font-medium text-amber-800">
+                    <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      This looks like an RN model, but the piece type isn't <strong>RN band</strong>.
+                      Costed as a ring it picks up a CAD &amp; jeweler's-time tier that an RN band
+                      doesn't carry — its labour comes from the model's casting price instead.
+                    </span>
+                  </p>
                 )}
               </div>
 

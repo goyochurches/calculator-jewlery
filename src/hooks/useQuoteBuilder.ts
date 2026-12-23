@@ -578,6 +578,15 @@ export function useQuoteBuilder() {
    *  Stones with a price are never flagged, so a quote with no stones at all
    *  is never held up. Customer-supplied and EMKAY stones are deliberately
    *  absent: they live in their own lists and carry their own prices. */
+  // A quote titled "RN-150" that is not in RN mode gets costed as a one-off
+  // ring: it picks up a CAD / jeweler's-time difficulty tier that an RN band
+  // should never carry, because an RN band's labour is the model's casting
+  // price. Thirteen quotes went out that way before the bench noticed the
+  // numbers were too high, so this says it on screen. It is a warning and not
+  // a block — building an RN model as a custom piece is sometimes the point.
+  const rnTitleOutsideRnMode =
+    !rnMode && /(^|[^a-z])rn[\s._-]?\d/i.test(quoteTitle)
+
   const stonesNeedingAPrice = stones.filter(
     s => sizePricingFor(s).pricePerCarat <= 0 && parseNum(s.manualPrice) <= 0,
   )
@@ -1213,7 +1222,7 @@ export function useQuoteBuilder() {
     stones, setStones, parseNum,
     mainStones, sideStones, meleeStones,
     sizesByStoneType, sizePricingFor, fancyShapeOptions, otherShapeOptions,
-    stonesNeedingAPrice, describeStoneRow,
+    stonesNeedingAPrice, describeStoneRow, rnTitleOutsideRnMode,
     addStone, removeStone, patchStone,
     toggleCollapsed, collapseStone,
     onStoneCaratsChange, onStoneAmountChange, onStoneManualPricePerCaratChange,

@@ -385,6 +385,20 @@ function StepClient({ qb }: { qb: QuoteBuilderState }) {
             className={`${inputCls} ${qb.fieldErrors.title ? 'border-rose-300' : ''}`}
           />
           {qb.fieldErrors.title && <p className="mt-1 text-xs font-medium text-rose-600">{qb.fieldErrors.title}</p>}
+          {/* An RN model costed as a one-off ring quietly picks up a
+                    difficulty tier it should not have. Warn, never block:
+                    building an RN model as a custom piece is sometimes
+                    exactly what is wanted. */}
+          {qb.rnTitleOutsideRnMode && (
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs font-medium text-amber-800">
+              <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+              <span>
+                This looks like an RN model, but the piece type isn't <strong>RN band</strong>.
+                Costed as a ring it picks up a CAD &amp; jeweler's-time tier that an RN band
+                doesn't carry — its labour comes from the model's casting price instead.
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="md:col-span-2">
