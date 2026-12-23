@@ -284,12 +284,14 @@ function SpecBlock({ details }: { details: ApprovalDetails }) {
       value: details.ringLaborFee != null ? `${details.ringLaborLabel} — ${money(details.ringLaborFee)}` : details.ringLaborLabel,
     })
   }
-  if (details.cadDesignLabel && details.cadDesignLabel !== details.ringLaborLabel) {
-    rows.push({
-      label: 'CAD design',
-      value: details.cadDesignFee != null ? `${details.cadDesignLabel} — ${money(details.cadDesignFee)}` : details.cadDesignLabel,
-    })
-  }
+  // There is no second CAD row. The builder writes one difficulty tier into
+  // both ringLabor and cadDesign, and only the ring-labor fee is ever charged
+  // — the CAD tier is never added to any total. A row was printed here for
+  // the cadDesign tier, so a quote showed "CAD & Jeweler's time Medium $200"
+  // followed by "CAD design Medium Piece $110", which reads as $310 of labor
+  // when the real figure is $200. The guard that was meant to hide it compared
+  // the two labels, and those come from different tier tables and are always
+  // worded differently ("Medium" vs "Medium Piece"), so it never fired once.
   if (details.laborHours != null && details.laborHours > 0) {
     const hourly = details.hourlyRate != null && details.hourlyRate > 0 ? ` × ${money(details.hourlyRate)}/h` : ''
     rows.push({ label: 'Labor', value: `${details.laborHours} h${hourly}` })
